@@ -14,7 +14,7 @@ import { useAuth } from '../../../contexts/AuthContext'
 const LoginPage = () => {
     const [serverError,setServerError] = useState("")
     const navigate = useNavigate();
-    const {login} = useAuth();
+    const {login,sessionNotice} = useAuth();
 
     const form = useForm({
         defaultValues:{
@@ -79,6 +79,12 @@ const LoginPage = () => {
           Sign in to continue.
         </p>
       </div>
+
+    {sessionNotice && (
+        <p className="mt-4 rounded-md border border-amber-400/30 bg-amber-400/10 px-3 py-2 text-center text-sm text-amber-200" role="status">
+          {sessionNotice}
+        </p>
+      )}
 
       <form
       className='space-y-5 my-5'

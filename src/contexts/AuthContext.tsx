@@ -34,6 +34,12 @@ export function AuthProvider({children}:AuthProviderProps){
     // the interceptor may report an ended session at any time;
     // only explain it to someone who was actually logged in
     const userRef = useRef<AuthUser | null>(null);
+    useEffect(()=>{ userRef.current = user; },[user]);
+
+
+        // true from the moment a logged-in session ends until the next login,
+    // so later reports in the same burst can still refine the message
+    const sessionEndedRef = useRef(false);
 
     useEffect(()=>{
         const messages : Record<SessionEndReason,string> = {
@@ -43,9 +49,16 @@ export function AuthProvider({children}:AuthProviderProps){
         }
 
         setSessionEndedHandler((reason)=>{
-            if (userRef.current) setSessionNotice(messages[reason]);
+            if (userRef.current) sessionEndedRef.current = true;
+
+            if (sessionEndedRef.current) {
+                // several requests can fail together; keep the most specific reason
+                setSessionNotice((current)=>
+                    reason === 'expired' && current ? current : messages[reason]);
+            }
             setUser(null);
         });
+
         return ()=>setSessionEndedHandler(null);
     },[]);
 
@@ -89,6 +102,7 @@ export function AuthProvider({children}:AuthProviderProps){
     const login = useCallback(
         async(email:string,password:string) => {
             setSessionNotice(null);
+            sessionEndedRef.current = false;
             await authApi.login(email,password);
             await refreshUser();
     },[refreshUser])
