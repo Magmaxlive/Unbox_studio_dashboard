@@ -21,6 +21,22 @@ api.interceptors.request.use(async (config) => {
     return config;
 })
 
+// session ended : authContext register a hanlder to log the user out
+export type SessionEndReason = 'expired' | 'account_deactivated' | 'pending_approval';
+
+let onSessionEnded : ((reason : SessionEndReason) => void) | null = null;
+
+export function setSessionEndedHandler(handler:((reason:SessionEndReason) => void) | null){
+    onSessionEnded = handler
+}
+
+// the backend's reason code on the original 401, if any
+function reasonFrom(error:AxiosError) : SessionEndReason{
+    const code = (error.response?.data as {code?:string} | undefined)?.code;
+    if (code === 'account_deactivated' || code === 'pending_approval') return code ;
+    return 'expired'
+}
+
 let refreshPromise: Promise<void> | null = null;
 
 api.interceptors.response.use(
@@ -61,6 +77,7 @@ api.interceptors.response.use(
             // retry the original request with the refreshed cookie.
             return api(originalRequest);
         } catch (refreshError) {
+            onSessionEnded?.(reasonFrom(error));
             return Promise.reject(refreshError)
         }
     }
