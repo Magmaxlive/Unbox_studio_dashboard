@@ -1,6 +1,7 @@
-import { createContext,useCallback,useContext,useEffect,useState, type ReactNode } from "react";
+import { createContext,useCallback,useContext,useEffect,useState,useRef, type ReactNode } from "react";
 import * as authApi from '../api/auth'
 import { type AuthUser } from "../api/auth";
+import { setSessionEndedHandler, type SessionEndReason } from "../api/axios";
 
 // contextvalue type
 
@@ -11,6 +12,9 @@ interface AuthContextValue{
     login : (email:string,password:string) => Promise<void>;
     refreshUser : () => Promise<void>;
     logout : () => Promise<void>;
+    // why the user was just logged out (shown on the login page);
+    sessionNotice : string | null ;
+    clearSessionNotice : () => void;
 }
 
 // auth variable
@@ -24,6 +28,27 @@ interface AuthProviderProps {
 export function AuthProvider({children}:AuthProviderProps){
     const [user,setUser] = useState <AuthUser | null>(null)
     const [isLoading,setIsloading] = useState(true)
+    const [sessionNotice,setSessionNotice] = useState<string | null>(null);
+    const clearSessionNotice = useCallback(()=>setSessionNotice(null),[]);
+
+    // the interceptor may report an ended session at any time;
+    // only explain it to someone who was actually logged in
+    const userRef = useRef<AuthUser | null>(null);
+
+    useEffect(()=>{
+        const messages : Record<SessionEndReason,string> = {
+            expired : 'Your session has ended. Please log in again.',
+            account_deactivated : 'This account has been deactivated. Contact the Unbox team if you think this is a mistake.',
+            pending_approval : 'Your application is waiting for approval.'
+        }
+
+        setSessionEndedHandler((reason)=>{
+            if (userRef.current) setSessionNotice(messages[reason]);
+            setUser(null);
+        });
+        return ()=>setSessionEndedHandler(null);
+    },[]);
+
 
     // setting current user
     const refreshUser = useCallback(async ()=>{
@@ -63,6 +88,7 @@ export function AuthProvider({children}:AuthProviderProps){
     // login
     const login = useCallback(
         async(email:string,password:string) => {
+            setSessionNotice(null);
             await authApi.login(email,password);
             await refreshUser();
     },[refreshUser])
@@ -83,7 +109,9 @@ export function AuthProvider({children}:AuthProviderProps){
         isAuthenticated: user !== null,
         login,
         logout,
-        refreshUser
+        refreshUser,
+        sessionNotice,
+        clearSessionNotice
     };
 
     return(
