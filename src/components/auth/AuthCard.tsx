@@ -34,3 +34,10 @@ const AuthCard = ({title,subtitle,wide=false,children}:AuthCardProps) => {
 }
 
 export default AuthCard
+
+// shared styles for account forms
+export const authLabelClass = "mb-2 block text-sm font-medium text-neutral-200"
+export const authFieldClass = "w-full rounded-md border border-white/10 bg-neutral-300 px-4 py-3 text-sm text-ink outline-none transition placeholder:text-neutral-600 focus:border-violet focus:ring-2 focus:ring-violet/20"
+export const authButtonClass = "w-full cursor-pointer rounded-md bg-violet px-6 py-3 font-bold text-white transition hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-60"
+export const authLinkClass = "font-medium text-violet-300 underline-offset-2 hover:underline"
+export const authErrorClass = "mt-2 text-sm text-red-400"
