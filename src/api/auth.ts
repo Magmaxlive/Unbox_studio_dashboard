@@ -67,3 +67,15 @@ export async function logout():Promise<void> {
     }
 }
 
+// emails
+export async function verifyEmail(uid:string,token:string) : Promise<DetailResponse & {approval_status? : string}> {
+    const response = await api.post<DetailResponse>('/auth/verify-email/',{uid,token});
+    return response.data;
+}
+
+
+export async function resendVerification(email:string) : Promise<DetailResponse> {
+    const response = await api.post<DetailResponse>('/auth/resend-verification/',{email});
+    return response.data;
+}
+
