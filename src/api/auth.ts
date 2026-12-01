@@ -79,3 +79,13 @@ export async function resendVerification(email:string) : Promise<DetailResponse>
     return response.data;
 }
 
+// passwords
+export async function requestPasswordReset(email:string) : Promise<DetailResponse> {
+    const response = await api.post<DetailResponse>('/auth/password-reset/',{email});
+    return response.data;
+}
+
+export async function confirmPasswordReset(uid:string,token:string,new_password:string) : Promise<DetailResponse> {
+    const response = await api.post<DetailResponse>('/auth/password-reset/confirm/',{uid,token,new_password});
+    return response.data;
+}
