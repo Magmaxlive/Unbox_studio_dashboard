@@ -11,9 +11,24 @@ export interface AuthUser{
     role: 'admin' | 'contributor';
 }
 
+// regitster type
+export interface RegisterPayload {
+    name : string;
+    email : string;
+    password : string;
+    about : string;
+    agree_to_guidelines : boolean;
+    website : string;   // honeypot : always empty for real people
+}
+
 // login response type
 interface LoginResponse {
     message: string;
+}
+
+// detail response
+interface DetailResponse {
+    detail : string;
 }
 
 // login api call
@@ -26,6 +41,12 @@ export async function login(email: string,password: string) : Promise<void> {
         {headers}
     );
    
+}
+
+// register api call
+export async function register(data:RegisterPayload) : Promise<DetailResponse> {
+    const response = await api.post<DetailResponse>('/auth/register/',data);
+    return response.data;
 }
 
 
@@ -45,3 +66,4 @@ export async function logout():Promise<void> {
         clearCsrfToken();
     }
 }
+
