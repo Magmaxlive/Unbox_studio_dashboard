@@ -34,3 +34,8 @@ export interface UserCounts {
     active : number;
     deactivated : number;
 }
+
+export interface InviteUserPayload {
+    name : string;
+    email : string;
+}
