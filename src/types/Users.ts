@@ -27,3 +27,10 @@ export interface User{
     blog_count : number ;
     video_count : number ;
 }
+
+
+export interface UserCounts {
+    pending : number;
+    active : number;
+    deactivated : number;
+}
