@@ -114,7 +114,7 @@ const LoginPage = () => {
             {(field)=>(
                 <div className='flex flex-col gap-1'>
                   <div className="mb-2 flex items-center justify-between">
-                      <label htmlFor={field.name} className="mb-2 block text-sm font-medium text-neutral-200" >Password</label>
+                      <label htmlFor={field.name} className={authLabelClass} >Password</label>
                       <Link to="/forgot-password" className="text-xs text-neutral-400 hover:text-white">Forgot password?</Link>
                   </div>
                     

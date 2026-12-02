@@ -1,7 +1,7 @@
 import { useState,useEffect,useRef } from "react"
 import { Link,useSearchParams } from "react-router-dom"
 import { CheckCircle,Loader2,XCircle } from "lucide-react"
-import AuthCard ,{authButtonClass,authErrorClass,authFieldClass,authLabelClass,authLinkClass} from "../AuthCard"
+import AuthCard ,{authButtonClass,authFieldClass,authLinkClass} from "../AuthCard"
 import { resendVerification,verifyEmail } from "../../../api/auth"
 import { getApiErrorMessage } from "../../../utlis/apiErros"
 
