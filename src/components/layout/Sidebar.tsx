@@ -1,6 +1,6 @@
 
 import { Link,useLocation } from 'react-router-dom'
-import {LayoutDashboard,Video,FileText,Tags,Users,Settings,X,ClipboardCheck} from 'lucide-react'
+import {LayoutDashboard,Video,FileText,Tags,Users,X,ClipboardCheck} from 'lucide-react'
 import { useReviewCount } from '../../hooks/queries/reviews';
 import logo from '../../assets/images/logo.png'
 import { useAuth } from '../../contexts/AuthContext';

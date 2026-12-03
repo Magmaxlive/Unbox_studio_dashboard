@@ -1,6 +1,6 @@
 import { useState,useEffect,useRef } from 'react'
 import { useAuth } from '../../contexts/AuthContext'
-import { Bell,ChevronDown,User,Settings,Menu } from 'lucide-react'
+import { Bell,ChevronDown,Settings,Menu } from 'lucide-react'
 import LogoutButton from '../ui/LogoutButton'
 import { Link } from 'react-router-dom'
 import ConfirmDialog from '../ui/ConfirmDialog'
