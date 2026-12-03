@@ -21,6 +21,7 @@ import ForgotPasswordPage from './components/auth/pages/ForgotPasswordPage'
 import VerifyEmailPage from './components/auth/pages/VerifyEmailPage'
 import ResetPasswordPage from './components/auth/pages/ResetPasswordPage'
 import SettingsPage from './components/settings/page/SettingsPage'
+import ConfirmEmailChangePage from './components/auth/pages/ConfirmEmailChangePage'
 
 
 const router = createBrowserRouter(
