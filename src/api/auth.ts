@@ -90,3 +90,27 @@ export async function confirmPasswordReset(uid:string,token:string,new_password:
     const response = await api.post<DetailResponse>('/auth/password-reset/confirm/',{uid,token,new_password});
     return response.data;
 }
+
+// update profile
+export async function updateProfile(name:string) : Promise<AuthUser> {
+    const response = await api.patch<AuthUser>('/auth/me/',{name});
+    return response.data;
+}
+
+// change password
+export async function changePassword(current_password:string,new_password:string) : Promise<{detail : string}> {
+    const response = await api.post<{detail:string}>('/auth/change-password/',{current_password,new_password});
+    return response.data;
+}
+
+// email change
+export async function requestEmailChange(new_email:string,current_password:string) : Promise<{detail : string}> {
+    const response = await api.post<{detail:string}>('/auth/change-email/',{new_email,current_password});
+    return response.data;
+}
+
+// email change confirm
+export async function confirmEmailChange(token:string) : Promise<{detail:string; email:string}> {
+    const response = await api.post<{detail:string;email:string}>('/auth/change-email/confirm/',{token});
+    return response.data;
+}

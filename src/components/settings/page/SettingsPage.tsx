@@ -1,0 +1,242 @@
+import React, { useEffect,useState } from "react"
+import { toast } from "sonner"
+import { useAuth } from "../../../contexts/AuthContext"
+import { changePassword,updateProfile,requestEmailChange } from "../../../api/auth"
+import { getApiErrorMessage,getFieldErrors } from "../../../utlis/apiErros"
+
+// const cardClass = "rounded-xl border border-gray-200 bg-white p-5 shadow-sm sm:p-6"
+const labelClass = "mb-1.5 block text-sm font-medium text-gray-700"
+const inputClass = "w-full rounded-lg border border-gray-200 bg-white px-3 py-2.5 text-sm outline-none transition focus:border-gray-900 disabled:bg-gray-50 disabled:text-gray-500"
+const errorClass = "mt-1.5 text-xs text-red-600"
+const buttonClass = "cursor-pointer rounded-lg bg-blue-600 px-5 py-2.5 text-sm font-medium text-white transition hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50"
+
+const Profilecard = () => {
+    const { user, refreshUser } = useAuth();
+    const [name,setName] = useState(user?.name ?? '');
+    const [error,setError] = useState('');
+    const [isSaving,setIsSaving] = useState(false);
+
+    useEffect(()=>{ setName(user?.name ?? ''); },[user?.name]);
+
+    const unchanged = name.trim() === (user?.name ?? '');
+
+    const handleSubmit = async (event:React.FormEvent) => {
+        event.preventDefault();
+        setError('');
+        if (!name.trim()) { setError('Please enter your name'); return; }
+
+        setIsSaving(true);
+        try {
+            await updateProfile(name.trim());
+            await refreshUser();
+            toast.success('Profile updated')
+        } catch (error) {
+            setError(getFieldErrors(error).name ?? getApiErrorMessage(error))
+        } finally {
+            setIsSaving(false);
+        }
+    }
+
+    return (
+       
+
+            <form onSubmit={handleSubmit} className="mt-5 space-y-4" noValidate>
+                <div>
+                    <label htmlFor="profile-name" className={labelClass}>Name</label>
+                    <input id="profile-name" type="text" value={name} onChange={(e)=>setName(e.target.value)} maxLength={150} className={inputClass} />
+                    {error && <p className={errorClass}>{error}</p> } 
+                </div>
+
+                <div className="grid gap-4 sm:grid-cols-2">
+                    <div>
+                        <label htmlFor="profile-email" className={labelClass} >Email</label>
+                        <input id="profile-email" type="email" value={user?.email ?? ''} disabled className={inputClass} />
+                        <p className="mt-1.5 text-xs text-gray-500">Change it in the email section below.</p>
+                    </div>
+
+                    <div>
+                        <label htmlFor="profile-role" className={labelClass}>Role</label>
+                        <input id="profile-role" type="text" value={user?.role === 'admin' ? 'Admin' : 'Contributor'} disabled className={inputClass} />
+                    </div>
+                    
+                </div>
+                <div className="flex justify-end">
+                        <button type="submit" disabled={isSaving || unchanged} className={buttonClass}>
+                            {isSaving ? 'Saving...' : 'Save profile'}
+                        </button>
+                    </div>
+            </form>
+
+       
+    )
+}
+
+const EmailCard = () => {
+    const { user } = useAuth();
+    const [newEmail, setNewEmail] = useState('');
+    const [password, setPassword] = useState('');
+    const [errors, setErrors] = useState<Record<string, string>>({});
+    const [sentMessage, setSentMessage] = useState('');
+    const [isSaving, setIsSaving] = useState(false);
+
+    const handleSubmit = async (event:React.FormEvent) => {
+        event.preventDefault();
+
+        const local : Record<string, string> = {};
+        if (!/^\S+@\S+\.\S+$/.test(newEmail.trim())) local.new_email = 'Please enter a valid email address.';
+        if (!password) local.current_password = 'Enter your current password.';
+        if (Object.keys(local).length) { setErrors(local); return; }
+
+        setErrors({});
+        setIsSaving(true);
+        try {
+            const result = await requestEmailChange(newEmail.trim(), password);
+            setSentMessage(result.detail);
+            setNewEmail('');
+            setPassword('');
+        } catch (err) {
+            const fields = getFieldErrors(err);
+            setErrors(Object.keys(fields).length ? fields : { form : getApiErrorMessage(err) });
+        } finally {
+            setIsSaving(false);
+        }
+    }
+
+    return (
+       <>
+            <p className="mt-1 text-sm text-gray-500">
+                You log in with <span className="font-medium text-gray-800">{user?.email}</span>. To change it, we'll send a confirmation link to the new address.
+            </p>
+
+            {sentMessage ? (
+                <div className="mt-5 rounded-lg border border-blue-100 bg-blue-50 p-4 text-sm text-blue-800">
+                    <p>{sentMessage}</p>
+                    <button type="button" onClick={()=>setSentMessage('')} className="mt-2 cursor-pointer text-xs font-medium underline">
+                        Use a different address
+                    </button>
+                </div>
+            ) : (
+                <form onSubmit={handleSubmit} className="mt-5 space-y-4" noValidate>
+                    <div className="grid gap-4 sm:grid-cols-2">
+                        <div>
+                            <label htmlFor="new-email" className={labelClass}>New email</label>
+                            <input id="new-email" type="email" autoComplete="email" value={newEmail} onChange={(e)=>setNewEmail(e.target.value)} className={inputClass} />
+                            {errors.new_email && <p className={errorClass}>{errors.new_email}</p>}
+                        </div>
+                        <div>
+                            <label htmlFor="email-password" className={labelClass}>Current password</label>
+                            <input id="email-password" type="password" autoComplete="current-password" value={password} onChange={(e)=>setPassword(e.target.value)} className={inputClass} />
+                            {errors.current_password && <p className={errorClass}>{errors.current_password}</p>}
+                        </div>
+                    </div>
+
+                    {errors.form && <p className="text-sm text-red-600" role="alert">{errors.form}</p>}
+
+                    <div className="flex justify-end">
+                        <button type="submit" disabled={isSaving} className={buttonClass}>
+                            {isSaving ? 'Sending…' : 'Send confirmation link'}
+                        </button>
+                    </div>
+                </form>
+            )}
+        </>
+    )
+}
+
+const PasswordCard = () => {
+    const [current,setCurrent] = useState('');
+    const [next,setNext] = useState('');
+    const [confirm,setConfirm] = useState('');
+    const [errors,setErrors] = useState<Record<string,string>>({});
+    const [isSaving,setIsSaving] = useState(false);
+
+    const handleSubmit = async (event:React.FormEvent) => {
+        event.preventDefault();
+
+        const local : Record<string,string> = {};
+        if (!current) local.current_password = 'Enter your current password';
+        if (next.length < 8) local.new_password = 'Password should be at least 8 characters.';
+        if (next !== confirm) local.confirm = "The passworods don't match .";
+        if (Object.keys(local).length) {setErrors(local); return;}
+
+        setErrors({});
+        setIsSaving(true);
+
+        try {
+            await changePassword(current,next);
+            setCurrent(''); setNext(''); setConfirm('');
+            toast.success('Password changed. Other devices have been signed out.');
+        } catch (error) {
+            const fields = getFieldErrors(error)
+            setErrors(Object.keys(fields).length ? fields : { form : getApiErrorMessage(error) });
+        } finally {
+            setIsSaving(false);
+        }
+    }
+
+    return (
+        
+
+            <form onSubmit={handleSubmit} className="mt-5 space-y-4" noValidate>
+                <div>
+                    <label htmlFor="current-password" className={labelClass}>Current password</label>
+                    <input type="password" id="current-password" autoComplete="current-password" value={current} onChange={(e)=>setCurrent(e.target.value)} className={inputClass}  />
+                    {errors.current_password && <p className={errorClass}>{errors.current_password}</p> } 
+                </div>
+
+                <div className="grid gap-4 sm:grid-cols-2">
+                    <div>
+                        <label htmlFor="new-password" className={labelClass}>New password</label>
+                        <input type="password" id="new-password" autoComplete="new-password" value={next} onChange={(e)=>setNext(e.target.value)} className={inputClass}  />
+                        {errors.new_password && <p className={errorClass}>{errors.new_password}</p> } 
+                    </div>
+
+                    <div>
+                        <label htmlFor="confirm-password" className={labelClass}>Confirm new password</label>
+                        <input type="password" id="confirm-password" autoComplete="new-password" value={confirm} onChange={(e)=>setConfirm(e.target.value)} className={inputClass}  />
+                        {errors.confirm && <p className={errorClass}>{errors.confirm}</p> } 
+                    </div>
+                </div>
+
+                {errors.form && <p className="text-sm text-red-600" role="alert">{errors.form}</p> } 
+
+                <div className="flex justify-end">
+                    <button type="submit" disabled={isSaving} className={buttonClass}>
+                        {isSaving ? 'Saving...' : 'Change password'}
+                    </button>
+                </div>
+
+            </form>
+
+    )
+}
+
+// a settings section: heading on the left on wide screens, card on the right
+const SettingsSection = ({ title, description, children }:{
+    title : string; description : string; children : React.ReactNode;
+}) => (
+    <div className="grid gap-4 border-b border-gray-200 pb-8 last:border-0 lg:grid-cols-[260px_minmax(0,1fr)] lg:gap-10">
+        <div>
+            <h2 className="text-base font-semibold text-gray-900">{title}</h2>
+            <p className="mt-1 text-sm text-gray-500">{description}</p>
+        </div>
+        <div className="rounded-xl border border-gray-200 bg-white p-5 shadow-sm sm:p-6">{children}</div>
+    </div>
+)
+
+const SettingsPage = () => (
+    <div className="flex max-w-5xl flex-col gap-8">
+        <h1 className="text-2xl font-bold sm:text-3xl">Settings</h1>
+        <SettingsSection title="Profile" description="How your name appears on your blogs and videos.">
+            <Profilecard />
+        </SettingsSection>
+        <SettingsSection title="Email" description="Used to log in, and for messages from Unbox.">
+            <EmailCard />
+        </SettingsSection>
+        <SettingsSection title="Password" description="Changing it signs you out on your other devices.">
+            <PasswordCard />
+        </SettingsSection>
+    </div>
+)
+
+export default SettingsPage

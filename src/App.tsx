@@ -20,6 +20,8 @@ import RegisterPage from './components/auth/pages/RegisterPage'
 import ForgotPasswordPage from './components/auth/pages/ForgotPasswordPage'
 import VerifyEmailPage from './components/auth/pages/VerifyEmailPage'
 import ResetPasswordPage from './components/auth/pages/ResetPasswordPage'
+import SettingsPage from './components/settings/page/SettingsPage'
+import ConfirmEmailChangePage from './components/auth/pages/ConfirmEmailChangePage'
 
 
 const router = createBrowserRouter(
@@ -36,6 +38,7 @@ const router = createBrowserRouter(
 
       {/* links for email open in any browser, logge in or not */}
       <Route path='/verify-email' element={<VerifyEmailPage/>}  />
+      <Route path='/confirm-email-change' element={<ConfirmEmailChangePage/>} />
       <Route path='/reset-password' element={<ResetPasswordPage/>}  />
       
       
@@ -46,6 +49,7 @@ const router = createBrowserRouter(
           <Route errorElement={<RouteErrorPage/>}>
               <Route path='/' element={<Navigate to='/dashboard' replace />}/>
               <Route path='/dashboard'  element={<DashboardPage/>} />
+              <Route path='/settings' element={<SettingsPage/>} />
 
               {/* categories */}
               <Route path='/categories'  element={<CategoryPage/>} />
