@@ -3,6 +3,7 @@ import { toast } from "sonner"
 import { useAuth } from "../../../contexts/AuthContext"
 import { changePassword,updateProfile } from "../../../api/auth"
 import { getApiErrorMessage,getFieldErrors } from "../../../utlis/apiErros"
+import { object } from "zod"
 
 const cardClass = "rounded-xl border border-gray-200 bg-white p-5 shadow-sm sm:p-6"
 const labelClass = "mb-1.5 block text-sm font-medium text-gray-700"
@@ -67,6 +68,77 @@ const Profilecard = () => {
                         </button>
                     </div>
                 </div>
+            </form>
+
+        </section>
+    )
+}
+
+const PasswordCard = () => {
+    const [current,setCurrent] = useState('');
+    const [next,setNext] = useState('');
+    const [confirm,setConfirm] = useState('');
+    const [errors,setErrors] = useState<Record<string,string>>({});
+    const [isSaving,setIsSaving] = useState(false);
+
+    const handleSubmit = async (event:React.FormEvent) => {
+        event.preventDefault();
+
+        const local : Record<string,string> = {};
+        if (!current) local.current_password = 'Enter your current password';
+        if (next.length < 8) local.new_password = 'Password should be at least 8 characters.';
+        if (next !== confirm) local.confirm = "The passworods don't match .";
+        if (Object.keys(local).length) {setErrors(local); return;}
+
+        setErrors({});
+        setIsSaving(true);
+
+        try {
+            await changePassword(current,next);
+            setCurrent(''); setNext(''); setConfirm('');
+            toast.success('Password changed. Other devices have been signed out.');
+        } catch (error) {
+            const fields = getFieldErrors(error)
+            setErrors(Object.keys(fields).length ? fields : { form : getApiErrorMessage(error) });
+        } finally {
+            setIsSaving(false);
+        }
+    }
+
+    return (
+        <section className={cardClass}>
+            <h2 className="text-lg font-semibold text-gray-900">Password</h2>
+            <p className="mt-1 text-sm text-gray-500">Changing it sign out you on your other devices.</p>
+
+            <form onSubmit={handleSubmit} className="mt-5 space-y-4" noValidate>
+                <div>
+                    <label htmlFor="current-password" className={labelClass}>Current password</label>
+                    <input type="password" id="current-password" autoComplete="current-password" value={current} onChange={(e)=>setCurrent(e.target.value)} className={inputClass}  />
+                    {errors.current_password && <p className={errorClass}>{errors.current_password}</p> } 
+                </div>
+
+                <div className="grid gap-4 sm:grid-cols-2">
+                    <div>
+                        <label htmlFor="new-password" className={labelClass}>New password</label>
+                        <input type="password" id="new-password" autoComplete="new-password" value={next} onChange={(e)=>setNext(e.target.value)} className={inputClass}  />
+                        {errors.new_password && <p className={errorClass}>{errors.new_password}</p> } 
+                    </div>
+
+                    <div>
+                        <label htmlFor="confirm-password" className={labelClass}>Confirm new password</label>
+                        <input type="password" id="confirm-password" autoComplete="new-password" value={confirm} onChange={(e)=>setConfirm(e.target.value)} className={inputClass}  />
+                        {errors.confirm && <p className={errorClass}>{errors.confirm}</p> } 
+                    </div>
+                </div>
+
+                {errors.form && <p className="text-sm text-red-600" role="alert">{errors.form}</p> } 
+
+                <div className="flex justify-end">
+                    <button type="submit" disabled={isSaving} className={buttonClass}>
+                        {isSaving ? 'Saving...' : 'Change password'}
+                    </button>
+                </div>
+
             </form>
 
         </section>
