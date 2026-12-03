@@ -1,9 +1,8 @@
 import React, { useEffect,useState } from "react"
 import { toast } from "sonner"
 import { useAuth } from "../../../contexts/AuthContext"
-import { changePassword,updateProfile } from "../../../api/auth"
+import { changePassword,updateProfile,requestEmailChange } from "../../../api/auth"
 import { getApiErrorMessage,getFieldErrors } from "../../../utlis/apiErros"
-import { object } from "zod"
 
 const cardClass = "rounded-xl border border-gray-200 bg-white p-5 shadow-sm sm:p-6"
 const labelClass = "mb-1.5 block text-sm font-medium text-gray-700"
@@ -54,7 +53,7 @@ const Profilecard = () => {
                     <div>
                         <label htmlFor="profile-email" className={labelClass} >Email</label>
                         <input id="profile-email" type="email" value={user?.email ?? ''} disabled className={inputClass} />
-                        <p className="mt-1.5 text-xs text-gray-500">Contact the Unbox team to change your email.</p>
+                        <p className="mt-1.5 text-xs text-gray-500">Change it in the email section below.</p>
                     </div>
 
                     <div>
@@ -70,6 +69,79 @@ const Profilecard = () => {
                     </div>
             </form>
 
+        </section>
+    )
+}
+
+const EmailCard = () => {
+    const { user } = useAuth();
+    const [newEmail, setNewEmail] = useState('');
+    const [password, setPassword] = useState('');
+    const [errors, setErrors] = useState<Record<string, string>>({});
+    const [sentMessage, setSentMessage] = useState('');
+    const [isSaving, setIsSaving] = useState(false);
+
+    const handleSubmit = async (event:React.FormEvent) => {
+        event.preventDefault();
+
+        const local : Record<string, string> = {};
+        if (!/^\S+@\S+\.\S+$/.test(newEmail.trim())) local.new_email = 'Please enter a valid email address.';
+        if (!password) local.current_password = 'Enter your current password.';
+        if (Object.keys(local).length) { setErrors(local); return; }
+
+        setErrors({});
+        setIsSaving(true);
+        try {
+            const result = await requestEmailChange(newEmail.trim(), password);
+            setSentMessage(result.detail);
+            setNewEmail('');
+            setPassword('');
+        } catch (err) {
+            const fields = getFieldErrors(err);
+            setErrors(Object.keys(fields).length ? fields : { form : getApiErrorMessage(err) });
+        } finally {
+            setIsSaving(false);
+        }
+    }
+
+    return (
+        <section className={cardClass}>
+            <h2 className="text-lg font-semibold text-gray-900">Email</h2>
+            <p className="mt-1 text-sm text-gray-500">
+                You log in with <span className="font-medium text-gray-800">{user?.email}</span>. To change it, we'll send a confirmation link to the new address.
+            </p>
+
+            {sentMessage ? (
+                <div className="mt-5 rounded-lg border border-blue-100 bg-blue-50 p-4 text-sm text-blue-800">
+                    <p>{sentMessage}</p>
+                    <button type="button" onClick={()=>setSentMessage('')} className="mt-2 cursor-pointer text-xs font-medium underline">
+                        Use a different address
+                    </button>
+                </div>
+            ) : (
+                <form onSubmit={handleSubmit} className="mt-5 space-y-4" noValidate>
+                    <div className="grid gap-4 sm:grid-cols-2">
+                        <div>
+                            <label htmlFor="new-email" className={labelClass}>New email</label>
+                            <input id="new-email" type="email" autoComplete="email" value={newEmail} onChange={(e)=>setNewEmail(e.target.value)} className={inputClass} />
+                            {errors.new_email && <p className={errorClass}>{errors.new_email}</p>}
+                        </div>
+                        <div>
+                            <label htmlFor="email-password" className={labelClass}>Current password</label>
+                            <input id="email-password" type="password" autoComplete="current-password" value={password} onChange={(e)=>setPassword(e.target.value)} className={inputClass} />
+                            {errors.current_password && <p className={errorClass}>{errors.current_password}</p>}
+                        </div>
+                    </div>
+
+                    {errors.form && <p className="text-sm text-red-600" role="alert">{errors.form}</p>}
+
+                    <div className="flex justify-end">
+                        <button type="submit" disabled={isSaving} className={buttonClass}>
+                            {isSaving ? 'Sending…' : 'Send confirmation link'}
+                        </button>
+                    </div>
+                </form>
+            )}
         </section>
     )
 }
@@ -150,6 +222,7 @@ const SettingsPage = () => {
     <div className="flex max-w-3xl flex-col gap-6">
         <h1 className="text-2xl font-bold sm:text-3xl">Settings</h1>
             <Profilecard/>
+            <EmailCard/>
             <PasswordCard/>
     </div>
   )
