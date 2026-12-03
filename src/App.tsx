@@ -74,6 +74,15 @@ const router = createBrowserRouter(
         </Route>
       </Route>
 
+      {/* super admin only : user management */}
+      <Route element={<ProtectedRoutes allowedRoles={['admin']} requireSuperAdmin/>}>
+       <Route element={<DashboardLayout/>}>
+        <Route errorElement={<RouteErrorPage/>}>
+          <Route path='/admin/users'  element={<UserPage/>} />
+        </Route>
+        </Route>
+      </Route>
+
       {/* unknown routes */}
       <Route path='*' element={<NotFound/>} />
     </Route>
