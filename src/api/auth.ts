@@ -90,3 +90,15 @@ export async function confirmPasswordReset(uid:string,token:string,new_password:
     const response = await api.post<DetailResponse>('/auth/password-reset/confirm/',{uid,token,new_password});
     return response.data;
 }
+
+// update profile
+export async function updateProfile(name:string) : Promise<AuthUser> {
+    const response = await api.patch<AuthUser>('/auth/me',{name});
+    return response.data;
+}
+
+// change password
+export async function changePassword(current_password:string,new_password:string) : Promise<{detail : string}> {
+    const response = await api.post<{detail:string}>('/auth/change-password/',{current_password,new_password});
+    return response.data;
+}
