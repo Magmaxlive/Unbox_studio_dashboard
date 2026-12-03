@@ -147,8 +147,10 @@ const PasswordCard = () => {
 
 const SettingsPage = () => {
   return (
-    <div>
-      
+    <div className="flex max-w-3xl flex-col gap-6">
+        <h1 className="text-2xl font-bold sm:text-3xl">Settings</h1>
+            <Profilecard/>
+            <PasswordCard/>
     </div>
   )
 }
