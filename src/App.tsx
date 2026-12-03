@@ -38,6 +38,7 @@ const router = createBrowserRouter(
 
       {/* links for email open in any browser, logge in or not */}
       <Route path='/verify-email' element={<VerifyEmailPage/>}  />
+      <Route path='/confirm-email-change' element={<ConfirmEmailChangePage/>} />
       <Route path='/reset-password' element={<ResetPasswordPage/>}  />
       
       

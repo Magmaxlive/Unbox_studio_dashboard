@@ -29,7 +29,7 @@ const Sidebar = ({isOpen,onClose}:SidebarProps) => {
     { label: isAdmin ? "Blogs" : "My Blogs", path: "/blogs", icon: FileText },
     { label: "Categories", path: "/categories", icon: Tags },
     ...(isSuperAdmin ?[{ label: "Users", path: "/admin/users", icon: Users , badge : userCounts?.pending ?? 0 },] : []),
-    { label: "Settings", path: "/settings", icon: Settings },
+    // { label: "Settings", path: "/settings", icon: Settings },
   ];
   return (
     <>

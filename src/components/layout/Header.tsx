@@ -3,6 +3,8 @@ import { useAuth } from '../../contexts/AuthContext'
 import { Bell,ChevronDown,User,Settings,Menu } from 'lucide-react'
 import LogoutButton from '../ui/LogoutButton'
 import { Link } from 'react-router-dom'
+import ConfirmDialog from '../ui/ConfirmDialog'
+import { useNavigate } from 'react-router-dom'
 
 interface HeaderProps{
     onMenuClick: ()=> void
@@ -10,8 +12,23 @@ interface HeaderProps{
 
 const Header = ({onMenuClick}:HeaderProps) => {
     const {user} = useAuth();
-    const [profileOpen,setProfileOpen] = useState(false)
-    const profileRef = useRef<HTMLDivElement>(null)
+    const [profileOpen,setProfileOpen] = useState(false);
+    const [isLogoutOpen,setIsLogoutOpen] = useState(false);
+    const [isLogginOut,setIsLogginOut] = useState(false);
+    const { logout } = useAuth();
+    const navigate = useNavigate();
+    const profileRef = useRef<HTMLDivElement>(null);
+
+    const ConfirmLogout = async ()=>{
+        setIsLogginOut(true);
+        try{
+            await logout();
+        }finally{
+            setIsLogginOut(false);
+            setIsLogoutOpen(false);
+            navigate('/login',{replace : true})
+        }
+    }
 
     useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {
@@ -80,15 +97,15 @@ const Header = ({onMenuClick}:HeaderProps) => {
 
                 {profileOpen && (
                     <div className="absolute font-semibold right-0 top-full p-2 flex-col gap-2 z-50 w-48 mt-1 rounded-xl border-2 border-gray-300 bg-white p-2 shadow-xl shadow-black/10">
-                        <Link to='/profile' className='font-semibold cursor-pointer capitalize w-full flex items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium text-gray-500 transition hover:bg-white hover:text-blue-600'>
+                        {/* <Link to='/profile' className='font-semibold cursor-pointer capitalize w-full flex items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium text-gray-500 transition hover:bg-white hover:text-blue-600'>
                             <User/> Profile
-                        </Link>
+                        </Link> */}
 
                         <Link to='/settings' className='font-semibold cursor-pointer capitalize w-full flex items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium text-gray-500 transition hover:bg-white hover:text-blue-600'>
-                            <Settings/> Settings
-                        </Link>
+                            <Settings size={20}/> Settings
+                        </Link> 
                         
-                        <LogoutButton/>
+                        <LogoutButton action={()=>setIsLogoutOpen(true)}/>
                     </div>
                 )}
             </div>
@@ -96,6 +113,18 @@ const Header = ({onMenuClick}:HeaderProps) => {
 
             
         </div>
+
+        <ConfirmDialog
+            isOpen={isLogoutOpen}
+            title="log out?"
+            description="You'll need to sign in again to continue."
+            confirmText="log out"
+            loadingText="Logging out..."
+            variant='danger'
+            isLoading={isLogginOut}
+            onConfirm={ConfirmLogout}
+            onClose={()=>{ if (!isLogginOut) setIsLogoutOpen(false); }}
+        />
       
     </div>
   )

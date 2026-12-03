@@ -4,7 +4,7 @@ import { useAuth } from "../../../contexts/AuthContext"
 import { changePassword,updateProfile,requestEmailChange } from "../../../api/auth"
 import { getApiErrorMessage,getFieldErrors } from "../../../utlis/apiErros"
 
-const cardClass = "rounded-xl border border-gray-200 bg-white p-5 shadow-sm sm:p-6"
+// const cardClass = "rounded-xl border border-gray-200 bg-white p-5 shadow-sm sm:p-6"
 const labelClass = "mb-1.5 block text-sm font-medium text-gray-700"
 const inputClass = "w-full rounded-lg border border-gray-200 bg-white px-3 py-2.5 text-sm outline-none transition focus:border-gray-900 disabled:bg-gray-50 disabled:text-gray-500"
 const errorClass = "mt-1.5 text-xs text-red-600"
@@ -38,9 +38,7 @@ const Profilecard = () => {
     }
 
     return (
-        <section className={cardClass}>
-            <h2 className="text-lg font-semibold text-gray-900">Profile</h2>
-            <p className="mt-1 text-sm text-gray-500">How your name appears on your blogs and videos.</p>
+       
 
             <form onSubmit={handleSubmit} className="mt-5 space-y-4" noValidate>
                 <div>
@@ -69,7 +67,7 @@ const Profilecard = () => {
                     </div>
             </form>
 
-        </section>
+       
     )
 }
 
@@ -105,8 +103,7 @@ const EmailCard = () => {
     }
 
     return (
-        <section className={cardClass}>
-            <h2 className="text-lg font-semibold text-gray-900">Email</h2>
+       <>
             <p className="mt-1 text-sm text-gray-500">
                 You log in with <span className="font-medium text-gray-800">{user?.email}</span>. To change it, we'll send a confirmation link to the new address.
             </p>
@@ -142,7 +139,7 @@ const EmailCard = () => {
                     </div>
                 </form>
             )}
-        </section>
+        </>
     )
 }
 
@@ -178,9 +175,7 @@ const PasswordCard = () => {
     }
 
     return (
-        <section className={cardClass}>
-            <h2 className="text-lg font-semibold text-gray-900">Password</h2>
-            <p className="mt-1 text-sm text-gray-500">Changing it sign out you on your other devices.</p>
+        
 
             <form onSubmit={handleSubmit} className="mt-5 space-y-4" noValidate>
                 <div>
@@ -213,19 +208,35 @@ const PasswordCard = () => {
 
             </form>
 
-        </section>
     )
 }
 
-const SettingsPage = () => {
-  return (
-    <div className="flex max-w-3xl flex-col gap-6">
-        <h1 className="text-2xl font-bold sm:text-3xl">Settings</h1>
-            <Profilecard/>
-            <EmailCard/>
-            <PasswordCard/>
+// a settings section: heading on the left on wide screens, card on the right
+const SettingsSection = ({ title, description, children }:{
+    title : string; description : string; children : React.ReactNode;
+}) => (
+    <div className="grid gap-4 border-b border-gray-200 pb-8 last:border-0 lg:grid-cols-[260px_minmax(0,1fr)] lg:gap-10">
+        <div>
+            <h2 className="text-base font-semibold text-gray-900">{title}</h2>
+            <p className="mt-1 text-sm text-gray-500">{description}</p>
+        </div>
+        <div className="rounded-xl border border-gray-200 bg-white p-5 shadow-sm sm:p-6">{children}</div>
     </div>
-  )
-}
+)
+
+const SettingsPage = () => (
+    <div className="flex max-w-5xl flex-col gap-8">
+        <h1 className="text-2xl font-bold sm:text-3xl">Settings</h1>
+        <SettingsSection title="Profile" description="How your name appears on your blogs and videos.">
+            <Profilecard />
+        </SettingsSection>
+        <SettingsSection title="Email" description="Used to log in, and for messages from Unbox.">
+            <EmailCard />
+        </SettingsSection>
+        <SettingsSection title="Password" description="Changing it signs you out on your other devices.">
+            <PasswordCard />
+        </SettingsSection>
+    </div>
+)
 
 export default SettingsPage
