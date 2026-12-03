@@ -100,6 +100,7 @@ const UserPage = () => {
     const [toDecline,setToDecline] = useState<User | null>(null);
     const [toDeactivate, setToDeactivate] = useState<User | null>(null);
     const [isInviteOpen, setIsInviteOpen] = useState(false);
+    const [toDelete,setToDelete] = useState<User|null>(null);
 
     const run = (user:User, action:UserAction, body?:Record<string, unknown>, after?:()=>void) => {
         setBusyId(user.id);
@@ -113,6 +114,7 @@ const UserPage = () => {
     const handleAction = (user:User, action:UserAction) => {
         if (action === 'decline') return setToDecline(user);
         if (action === 'deactivate') return setToDeactivate(user);
+        if (action === 'delete') return setToDelete(user);
         run(user, action);
     }
 
@@ -237,6 +239,18 @@ const UserPage = () => {
             isLoading={busyId === toDeactivate?.id}
             onConfirm={()=>{ if (toDeactivate) run(toDeactivate, 'deactivate', undefined, ()=>setToDeactivate(null)); }}
             onClose={()=>{ if (!busyId) setToDeactivate(null); }}
+        />
+
+        <ConfirmDialog
+            isOpen={!!toDelete}
+            title="delete account permanently?"
+            description={`${toDelete?.name ?? ''} (${toDelete?.email ?? ''}) will be removed for good. This cannot be undone.`}
+            confirmText="delete account"
+            loadingText="Deleting..."
+            confirmPhrase="delete"
+            isLoading={busyId === toDelete?.id}
+            onConfirm={()=>{ if (toDelete) run(toDelete, 'delete', undefined, ()=>setToDelete(null)); }}
+            onClose={()=>{ if (!busyId) setToDelete(null); }}
         />
     </div>
   )

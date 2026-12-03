@@ -1,6 +1,6 @@
 export type UserRole = 'admin' | 'contributor';
 export type UserStatusTab = 'pending' | 'active' | 'deactivated';
-export type UserAction = 'approve' | 'decline' | 'deactivate' | 'reactivate' | 'send-password-link';
+export type UserAction = 'approve' | 'decline' | 'deactivate' | 'reactivate' | 'send-password-link' | 'delete';
 
 export interface UserFilter {
     page ? : number;
@@ -26,6 +26,7 @@ export interface User{
     last_login : string | null ;
     blog_count : number ;
     video_count : number ;
+    upload_count : number;
 }
 
 

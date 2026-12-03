@@ -25,6 +25,14 @@ function deactivateBlockedReason(user:User, currentUserId:string | undefined) : 
     return null;
 }
 
+// Mirrors services.delete_user's checks (same messages)
+function deleteBlockedReason(user:User, currentUserId:string | undefined) : string | null {
+    if (user.id === currentUserId) return "You can't delete your own account.";
+    if (user.role === 'admin') return 'Admin accounts are managed in Django admin.';
+    if (user.blog_count + user.video_count + user.upload_count > 0) return 'This account has content. Deactivate it instead.';
+    return null;
+}
+
 const plural = (count:number, word:string) => `${count} ${word}${count === 1 ? '' : 's'}`;
 
 const UsersTable = ({users,isFetching = false,tab,currentUserId,busyId,onAction}:UserTableProps) => {
@@ -129,37 +137,70 @@ const UsersTable = ({users,isFetching = false,tab,currentUserId,busyId,onAction}
 
                                     {tab === 'active' && (
                                         <>
-                                            <ActionButton
-                                                onClick={()=>onAction(user, 'send-password-link')}
-                                                disabledReason={busyReason}
-                                                className={actionBaseClass}
-                                                enabledClassName="bg-gray-800 text-white hover:bg-gray-900"
-                                                disabledClassName={actionDisabledClass}
-                                            >
-                                                {user.has_password ? 'Send password link' : 'Resend invite'}
-                                            </ActionButton>
+                                            {!user.has_password && (
+                                                <ActionButton
+                                                    onClick={()=>onAction(user, 'send-password-link')}
+                                                    disabledReason={busyReason}
+                                                    className={actionBaseClass}
+                                                    enabledClassName="bg-gray-800 text-white hover:bg-gray-900"
+                                                    disabledClassName={actionDisabledClass}
+                                                >
+                                                    Resend invite
+                                                </ActionButton>
+                                            ) }
+
                                             <ActionButton
                                                 onClick={()=>onAction(user, 'deactivate')}
                                                 disabledReason={busyReason ?? deactivateBlockedReason(user, currentUserId)}
                                                 className={actionBaseClass}
-                                                enabledClassName="bg-red-600 text-white hover:bg-red-700"
+                                                enabledClassName="bg-orange-600 text-white hover:bg-red-700"
                                                 disabledClassName={actionDisabledClass}
                                             >
                                                 Deactivate
                                             </ActionButton>
+
+                                        {!isPending && (
+                                            <ActionButton
+                                                onClick={()=>onAction(user, 'delete')}
+                                                disabledReason={busyReason ?? deleteBlockedReason(user, currentUserId)}
+                                                className={actionBaseClass}
+                                                enabledClassName="bg-red-700 text-white hover:bg-red-800"
+                                                disabledClassName={actionDisabledClass}
+                                            >
+                                                Delete
+                                            </ActionButton>
+                                        )}
                                         </>
                                     )}
 
                                     {tab === 'deactivated' && (
-                                        <ActionButton
-                                            onClick={()=>onAction(user, 'reactivate')}
-                                            disabledReason={busyReason}
-                                            className={actionBaseClass}
-                                            enabledClassName="bg-teal-600 text-white hover:bg-teal-700"
-                                            disabledClassName={actionDisabledClass}
-                                        >
-                                            {busy ? 'Working…' : 'Reactivate'}
-                                        </ActionButton>
+                                        <>
+
+                                            <ActionButton
+                                                onClick={()=>onAction(user, 'reactivate')}
+                                                disabledReason={busyReason}
+                                                className={actionBaseClass}
+                                                enabledClassName="bg-teal-600 text-white hover:bg-teal-700"
+                                                disabledClassName={actionDisabledClass}
+                                            >
+                                                {busy ? 'Working…' : 'Reactivate'}
+                                            </ActionButton>
+
+                                            {!isPending && (
+                                            <ActionButton
+                                                onClick={()=>onAction(user, 'delete')}
+                                                disabledReason={busyReason ?? deleteBlockedReason(user, currentUserId)}
+                                                className={actionBaseClass}
+                                                enabledClassName="bg-red-700 text-white hover:bg-red-800"
+                                                disabledClassName={actionDisabledClass}
+                                            >
+                                                Delete
+                                            </ActionButton>
+                                        )}
+                                        </>
+                                        
+
+                                        
                                     )}
                                 </div>
                             </td>

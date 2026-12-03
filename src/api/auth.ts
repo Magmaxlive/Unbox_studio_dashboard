@@ -9,6 +9,7 @@ export interface AuthUser{
     email: string;
     name: string;
     role: 'admin' | 'contributor';
+    is_super_admin : boolean;
 }
 
 // regitster type
