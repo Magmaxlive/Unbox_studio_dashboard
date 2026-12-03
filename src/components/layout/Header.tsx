@@ -79,7 +79,7 @@ const Header = ({onMenuClick}:HeaderProps) => {
                 </button>
 
                 {profileOpen && (
-                    <div className="absolute font-semibold right-0 top-full p-2 flex-col gap-2 z-50 w-48 mt-1 rounded-xl border-2 border-gray-300 bg-[#EDE7FF] p-2 shadow-xl shadow-black/10">
+                    <div className="absolute font-semibold right-0 top-full p-2 flex-col gap-2 z-50 w-48 mt-1 rounded-xl border-2 border-gray-300 bg-white p-2 shadow-xl shadow-black/10">
                         <Link to='/profile' className='font-semibold cursor-pointer capitalize w-full flex items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium text-gray-500 transition hover:bg-white hover:text-blue-600'>
                             <User/> Profile
                         </Link>

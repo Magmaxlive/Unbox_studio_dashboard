@@ -3,6 +3,7 @@ import { toast } from "sonner"
 import Modal from "../ui/Modal"
 import { useInviteUser } from "../../hooks/queries/users"
 import { getApiErrorMessage,getFieldErrors } from "../../utlis/apiErros"
+import type { UserRole } from "../../types/Users"
 
 interface InviteUserDialogProps {
     isOpen : boolean;
@@ -16,6 +17,7 @@ const InviteUserDialog = ({ isOpen,onclose }:InviteUserDialogProps) => {
     const mutation = useInviteUser();
     const [name,setName] = useState('');
     const [email,setEmail] = useState('');
+    const [role,setRole] = useState<UserRole>('contributor');
     const [errors,setErrors] = useState<Record<string,string>>({});
 
     useEffect(()=>{
@@ -32,7 +34,7 @@ const InviteUserDialog = ({ isOpen,onclose }:InviteUserDialogProps) => {
         if (!/^\S+@\S+\.\S+$/.test(email.trim())) local.email = 'Please enter a valid email address.';
         if (Object.keys(local).length) {setErrors(local); return;}
 
-        mutation.mutate({ name : name.trim(), email : email.trim() }, {
+        mutation.mutate({ name : name.trim(), email : email.trim(),role }, {
             onSuccess : (user) => {
                 toast.success(`Invitation sent to ${user.name}`);
                 onclose();
@@ -49,7 +51,7 @@ const InviteUserDialog = ({ isOpen,onclose }:InviteUserDialogProps) => {
     <Modal
         isOpen={isOpen}
         onClose={handleClose}
-        title="Invite a contributor"
+        title="Invite someone"
         description="They'll get an email with a link to set their password. Their account is approved straight away."
     >
         <form onSubmit={handleSubmit} className="space-y-4" noValidate>
@@ -63,6 +65,23 @@ const InviteUserDialog = ({ isOpen,onclose }:InviteUserDialogProps) => {
                 <label htmlFor="invite-email" className="mb-1.5 block text-sm font-medium text-gray-700">Email</label>
                 <input id='invite-email' type="email" value={email} onChange={(e)=>setEmail(e.target.value)} className={inputClass} />
                 {errors.email && <p className={errorClass}>{errors.email}</p>}
+            </div>
+
+                        <div>
+                <span className="mb-1.5 block text-sm font-medium text-gray-700">Role</span>
+                <div className="grid grid-cols-2 gap-2">
+                    {(['contributor', 'admin'] as UserRole[]).map((option)=>(
+                        <label key={option} className={`flex cursor-pointer items-start gap-2 rounded-lg border px-3 py-2.5 text-sm ${role === option ? 'border-gray-900 bg-gray-50' : 'border-gray-200'}`}>
+                            <input type="radio" name="invite-role" checked={role === option} onChange={()=>setRole(option)} className="mt-0.5 accent-gray-900" />
+                            <span>
+                                <span className="block font-medium capitalize text-gray-900">{option}</span>
+                                <span className="block text-xs text-gray-500">
+                                    {option === 'admin' ? 'Reviews and manages all content' : 'Submits blogs and videos'}
+                                </span>
+                            </span>
+                        </label>
+                    ))}
+                </div>
             </div>
 
             {errors.form && <p className="text-sm text-red-500" role="alert">{errors.form}</p>}

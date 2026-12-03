@@ -7,7 +7,7 @@ interface protectedRouteProps{
     requireSuperAdmin ? : boolean;
 }
 
-const ProtectedRoutes = ({allowedRoles,requireSuperAdmin=false}:protectedRouteProps) => {
+const ProtectedRoutes = ({allowedRoles,requireSuperAdmin = false}:protectedRouteProps) => {
     const {user,isLoading,isAuthenticated} = useAuth();
     const location = useLocation();
 

@@ -68,7 +68,6 @@ const router = createBrowserRouter(
       <Route element={<ProtectedRoutes allowedRoles={['admin']}/>}>
        <Route element={<DashboardLayout/>}>
         <Route errorElement={<RouteErrorPage/>}>
-          <Route path='/admin/users'  element={<UserPage/>} />
           <Route path='/admin/review'  element={<ReviewPage/>} />
         </Route>
         </Route>

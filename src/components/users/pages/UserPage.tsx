@@ -167,7 +167,7 @@ const UserPage = () => {
                 onClick={()=>setIsInviteOpen(true)}
                 className="flex cursor-pointer items-center gap-2 rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-medium text-white transition hover:bg-blue-700"
             >
-                <UserPlus size={16} /> Invite contributor
+                <UserPlus size={16} /> Invite someone
             </button>
         </div>
 

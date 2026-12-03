@@ -13,6 +13,7 @@ export interface User{
     id: string;
     email: string;
     name: string;
+    is_super_admin : boolean;
     role: UserRole;
     approval_status : 'pending' | 'approved' ;
     email_verified : boolean;
@@ -39,4 +40,5 @@ export interface UserCounts {
 export interface InviteUserPayload {
     name : string;
     email : string;
+    role ? : UserRole;
 }

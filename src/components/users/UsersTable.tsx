@@ -18,17 +18,16 @@ const tdClass = "px-4 py-3 align-middle"
 const actionBaseClass = "rounded-lg px-3 py-1.5 text-sm font-medium transition whitespace-nowrap"
 const actionDisabledClass = "cursor-not-allowed bg-gray-100 text-gray-400"
 
-// Mirrors services.deactivate_user's checks 
-function deactivateBlockedReason(user:User, currentUserId:string | undefined) : string | null{
-    if (user.id === currentUserId) return "You can't deactivate your own account.";
-    if (user.role === 'admin') return "Admin accounts are managed in Django admin.";
+// Mirrors services._require_manageable (same messages)
+function manageBlockedReason(user:User, currentUserId:string | undefined, verb:string) : string | null {
+    if (user.id === currentUserId) return `You can't ${verb} your own account.`;
+    if (user.is_super_admin) return 'Super admin accounts are managed in Django admin.';
     return null;
 }
 
-// Mirrors services.delete_user's checks (same messages)
 function deleteBlockedReason(user:User, currentUserId:string | undefined) : string | null {
-    if (user.id === currentUserId) return "You can't delete your own account.";
-    if (user.role === 'admin') return 'Admin accounts are managed in Django admin.';
+    const blocked = manageBlockedReason(user, currentUserId, 'delete');
+    if (blocked) return blocked;
     if (user.blog_count + user.video_count + user.upload_count > 0) return 'This account has content. Deactivate it instead.';
     return null;
 }
@@ -98,7 +97,9 @@ const UsersTable = ({users,isFetching = false,tab,currentUserId,busyId,onAction}
                                 </>
                             ) : (
                                 <>
-                                    <td className={tdClass}><UserRoleBadge role={user.role} /></td>
+                                    <td className={tdClass}><UserRoleBadge role={user.role} />                                 {user.is_super_admin && (
+                                    <span className="ml-2 rounded-full bg-violet-100 px-2 py-0.5 text-xs font-medium text-violet-700">Super admin</span>
+                                )}</td>
                                     <td className={`${tdClass} whitespace-nowrap text-gray-600`}>
                                         {plural(user.blog_count, 'blog')} · {plural(user.video_count, 'video')}
                                     </td>
@@ -151,7 +152,7 @@ const UsersTable = ({users,isFetching = false,tab,currentUserId,busyId,onAction}
 
                                             <ActionButton
                                                 onClick={()=>onAction(user, 'deactivate')}
-                                                disabledReason={busyReason ?? deactivateBlockedReason(user, currentUserId)}
+                                                disabledReason={busyReason ?? manageBlockedReason(user, currentUserId,'deactivate')}
                                                 className={actionBaseClass}
                                                 enabledClassName="bg-orange-600 text-white hover:bg-red-700"
                                                 disabledClassName={actionDisabledClass}
