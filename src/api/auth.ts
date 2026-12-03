@@ -1,3 +1,4 @@
+import { string } from "zod";
 import api from "./axios";
 import { clearCsrfToken,getCsrfHeaders } from "./csrf";
 import { refreshSession } from "./refresh";
@@ -100,5 +101,17 @@ export async function updateProfile(name:string) : Promise<AuthUser> {
 // change password
 export async function changePassword(current_password:string,new_password:string) : Promise<{detail : string}> {
     const response = await api.post<{detail:string}>('/auth/change-password/',{current_password,new_password});
+    return response.data;
+}
+
+// email change
+export async function requestEmailChange(new_email:string,current_password:string) : Promise<{detail : string}> {
+    const response = await api.post<{detail:string}>('/auth/change-email/',{new_email,current_password});
+    return response.data;
+}
+
+// email change confirm
+export async function confirmEmailChange(token:string) : Promise<{detail:string; email:string}> {
+    const response = await api.post<{detail:string;email:string}>('/auth/change-email/confirm/',{token});
     return response.data;
 }
