@@ -4,6 +4,7 @@ import {LayoutDashboard,Video,FileText,Tags,Users,Settings,X,ClipboardCheck} fro
 import { useReviewCount } from '../../hooks/queries/reviews';
 import logo from '../../assets/images/logo.png'
 import { useAuth } from '../../contexts/AuthContext';
+import { useUserCounts } from '../../hooks/queries/users';
 
 
 
@@ -16,8 +17,10 @@ const Sidebar = ({isOpen,onClose}:SidebarProps) => {
     const location = useLocation()
     const {user} = useAuth();
     const isAdmin = user?.role === 'admin'
+    const isSuperAdmin = Boolean(user?.is_super_admin)
     // admin only
     const reviewcount = useReviewCount({enabled : isAdmin})
+    const { data:userCounts } = useUserCounts({enabled : isSuperAdmin})
 
     const menuItems = [
     { label: "Overview", path: "/dashboard", icon: LayoutDashboard },
@@ -25,7 +28,7 @@ const Sidebar = ({isOpen,onClose}:SidebarProps) => {
     { label: isAdmin ? "Videos" : "My videos", path: "/videos", icon: Video },
     { label: isAdmin ? "Blogs" : "My Blogs", path: "/blogs", icon: FileText },
     { label: "Categories", path: "/categories", icon: Tags },
-    ...(isAdmin ?[{ label: "Users", path: "/admin/users", icon: Users },] : []),
+    ...(isSuperAdmin ?[{ label: "Users", path: "/admin/users", icon: Users , badge : userCounts?.pending ?? 0 },] : []),
     { label: "Settings", path: "/settings", icon: Settings },
   ];
   return (

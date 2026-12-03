@@ -3,10 +3,11 @@ import { useAuth } from '../../contexts/AuthContext'
 
 // type
 interface protectedRouteProps{
-    allowedRoles ? :Array<'admin'|'contributor'>
+    allowedRoles ? :Array<'admin'|'contributor'>;
+    requireSuperAdmin ? : boolean;
 }
 
-const ProtectedRoutes = ({allowedRoles}:protectedRouteProps) => {
+const ProtectedRoutes = ({allowedRoles,requireSuperAdmin = false}:protectedRouteProps) => {
     const {user,isLoading,isAuthenticated} = useAuth();
     const location = useLocation();
 
@@ -23,6 +24,10 @@ const ProtectedRoutes = ({allowedRoles}:protectedRouteProps) => {
     }
 
     if (allowedRoles && user && !allowedRoles.includes(user.role)){
+        return <Navigate to='/unauthorized' replace />
+    }
+
+    if (requireSuperAdmin && !user?.is_super_admin){
         return <Navigate to='/unauthorized' replace />
     }
 

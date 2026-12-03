@@ -1,6 +1,6 @@
 import { Search,X } from "lucide-react"
 import type { UserRole } from "../../types/Users";
-import { USER_ROLE_CONFIG, USER_ROLE_OPTIONS } from "./userRole";
+import { USER_ROLE_OPTIONS } from "./userRole";
 
 interface UserFilterProps{
     search : string;
@@ -50,9 +50,9 @@ const UserFilters = ({search,role,onClear,onRoleChange,onSearchChange}:UserFilte
                 <button
                     type="button"
                     onClick={onClear}
-                    className="flex cursor-pointer items-center justify-center gap-1.5 rounded-lg px-3 py-2.5 text-sm font-medium text-gray-500 transition hover:bg-gray-100 hover:text-gray-900"
+                    className="flex cursor-pointer items-center justify-center gap-1.5 rounded-lg px-3 py-2.5 text-sm font-medium bg-gray-500 transition hover:bg-gray-900 text-white"
                 >
-                    <X size={14} /> clear
+                    <X size={14} /> Clear filters
                 </button>
             )}
         </div>

@@ -9,11 +9,27 @@ export interface AuthUser{
     email: string;
     name: string;
     role: 'admin' | 'contributor';
+    is_super_admin : boolean;
+}
+
+// regitster type
+export interface RegisterPayload {
+    name : string;
+    email : string;
+    password : string;
+    about : string;
+    agree_to_guidelines : boolean;
+    website : string;   // honeypot : always empty for real people
 }
 
 // login response type
 interface LoginResponse {
     message: string;
+}
+
+// detail response
+interface DetailResponse {
+    detail : string;
 }
 
 // login api call
@@ -26,6 +42,12 @@ export async function login(email: string,password: string) : Promise<void> {
         {headers}
     );
    
+}
+
+// register api call
+export async function register(data:RegisterPayload) : Promise<DetailResponse> {
+    const response = await api.post<DetailResponse>('/auth/register/',data);
+    return response.data;
 }
 
 
@@ -44,4 +66,27 @@ export async function logout():Promise<void> {
     } finally{
         clearCsrfToken();
     }
+}
+
+// emails
+export async function verifyEmail(uid:string,token:string) : Promise<DetailResponse & {approval_status? : string}> {
+    const response = await api.post<DetailResponse>('/auth/verify-email/',{uid,token});
+    return response.data;
+}
+
+
+export async function resendVerification(email:string) : Promise<DetailResponse> {
+    const response = await api.post<DetailResponse>('/auth/resend-verification/',{email});
+    return response.data;
+}
+
+// passwords
+export async function requestPasswordReset(email:string) : Promise<DetailResponse> {
+    const response = await api.post<DetailResponse>('/auth/password-reset/',{email});
+    return response.data;
+}
+
+export async function confirmPasswordReset(uid:string,token:string,new_password:string) : Promise<DetailResponse> {
+    const response = await api.post<DetailResponse>('/auth/password-reset/confirm/',{uid,token,new_password});
+    return response.data;
 }

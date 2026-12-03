@@ -16,6 +16,10 @@ import UserPage from './components/users/pages/UserPage'
 import VideoPage from './components/video/pages/VideoPage'
 import VideoFormPage from './components/video/pages/VideoFormPage'
 import ReviewPage from './components/review/pages/ReviewPage'
+import RegisterPage from './components/auth/pages/RegisterPage'
+import ForgotPasswordPage from './components/auth/pages/ForgotPasswordPage'
+import VerifyEmailPage from './components/auth/pages/VerifyEmailPage'
+import ResetPasswordPage from './components/auth/pages/ResetPasswordPage'
 
 
 const router = createBrowserRouter(
@@ -26,7 +30,13 @@ const router = createBrowserRouter(
       {/*guest route  */}
       <Route element={<GuestRoute/>}>
           <Route path='/login' element={<LoginPage/>}  />
+          <Route path='/register' element={<RegisterPage/>}  />
+          <Route path='/forgot-password' element={<ForgotPasswordPage/>}  />
       </Route>
+
+      {/* links for email open in any browser, logge in or not */}
+      <Route path='/verify-email' element={<VerifyEmailPage/>}  />
+      <Route path='/reset-password' element={<ResetPasswordPage/>}  />
       
       
 
@@ -58,8 +68,16 @@ const router = createBrowserRouter(
       <Route element={<ProtectedRoutes allowedRoles={['admin']}/>}>
        <Route element={<DashboardLayout/>}>
         <Route errorElement={<RouteErrorPage/>}>
-          <Route path='/admin/users'  element={<UserPage/>} />
           <Route path='/admin/review'  element={<ReviewPage/>} />
+        </Route>
+        </Route>
+      </Route>
+
+      {/* super admin only : user management */}
+      <Route element={<ProtectedRoutes allowedRoles={['admin']} requireSuperAdmin/>}>
+       <Route element={<DashboardLayout/>}>
+        <Route errorElement={<RouteErrorPage/>}>
+          <Route path='/admin/users'  element={<UserPage/>} />
         </Route>
         </Route>
       </Route>
