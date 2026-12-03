@@ -93,7 +93,7 @@ export async function confirmPasswordReset(uid:string,token:string,new_password:
 
 // update profile
 export async function updateProfile(name:string) : Promise<AuthUser> {
-    const response = await api.patch<AuthUser>('/auth/me',{name});
+    const response = await api.patch<AuthUser>('/auth/me/',{name});
     return response.data;
 }
 

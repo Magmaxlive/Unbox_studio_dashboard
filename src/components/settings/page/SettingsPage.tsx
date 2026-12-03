@@ -61,13 +61,13 @@ const Profilecard = () => {
                         <label htmlFor="profile-role" className={labelClass}>Role</label>
                         <input id="profile-role" type="text" value={user?.role === 'admin' ? 'Admin' : 'Contributor'} disabled className={inputClass} />
                     </div>
-
-                    <div className="flex justify-end">
+                    
+                </div>
+                <div className="flex justify-end">
                         <button type="submit" disabled={isSaving || unchanged} className={buttonClass}>
                             {isSaving ? 'Saving...' : 'Save profile'}
                         </button>
                     </div>
-                </div>
             </form>
 
         </section>

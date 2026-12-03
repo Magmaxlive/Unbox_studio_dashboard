@@ -20,6 +20,7 @@ import RegisterPage from './components/auth/pages/RegisterPage'
 import ForgotPasswordPage from './components/auth/pages/ForgotPasswordPage'
 import VerifyEmailPage from './components/auth/pages/VerifyEmailPage'
 import ResetPasswordPage from './components/auth/pages/ResetPasswordPage'
+import SettingsPage from './components/settings/page/SettingsPage'
 
 
 const router = createBrowserRouter(
@@ -46,6 +47,7 @@ const router = createBrowserRouter(
           <Route errorElement={<RouteErrorPage/>}>
               <Route path='/' element={<Navigate to='/dashboard' replace />}/>
               <Route path='/dashboard'  element={<DashboardPage/>} />
+              <Route path='/settings' element={<SettingsPage/>} />
 
               {/* categories */}
               <Route path='/categories'  element={<CategoryPage/>} />
