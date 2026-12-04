@@ -13,6 +13,7 @@ import VideoTable from '../VideoTable'
 import BulkActionBar from '../../bulk/BulkActionBar'
 import Pagination from '../../ui/Pagination'
 import ConfirmDialog from '../../ui/ConfirmDialog'
+import { useVideo } from '../../../hooks/queries/videos'
 import CreateButton from '../../ui/CreateButton'
 import {
     VIDEO_NOUN,
@@ -120,6 +121,28 @@ const VideoPage = () => {
     // view (V6b) + delete
     const [videoToView, setVideoToView] = useState<Video | null>(null);
     const [videoToDelete,setVideoToDelete] = useState<Video | null>(null);
+
+        // ?view=<id> (from a notification): open that video's preview
+    const viewParam = searchParams.get('view') ?? '';
+    const linkedVideo = useVideo(viewParam || undefined);
+
+    useEffect(()=>{
+        if (linkedVideo.data && linkedVideo.data.id === viewParam) setVideoToView(linkedVideo.data);
+    },[linkedVideo.data, viewParam])
+
+    useEffect(()=>{
+        if (viewParam && linkedVideo.isError) {
+            // deleted, or no longer visible to this user
+            toast.error('That video is no longer available.');
+            updateParams({ view : null }, { resetPage : false, replace : true });
+        }
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    },[linkedVideo.isError, viewParam])
+
+    const closeView = () => {
+        setVideoToView(null);
+        if (viewParam) updateParams({ view : null }, { resetPage : false, replace : true });
+    }
 
     // ── API filters ──
     const filters : VideoFilter = { page : currentPage };
@@ -239,7 +262,7 @@ const VideoPage = () => {
     const handleEdit = (video:Video) => navigate(`/videos/${video.id}/edit`, { state : { returnTo : listUrl } });
 
     const handleEditFromView = (video:Video)=>{
-        setVideoToView(null);
+        closeView();
         handleEdit(video);
     }
 
@@ -404,7 +427,7 @@ const VideoPage = () => {
                 video={videoToView}
                 user={user}
                 isAdmin={isAdmin}
-                onClose={()=>setVideoToView(null)}
+                onClose={closeView}
                 onEdit={handleEditFromView}
             />
         )}

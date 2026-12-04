@@ -1,5 +1,7 @@
-export type NotificationKind = 'published' | 'rejected' | 'edited' | 'deleted' | 'video_failed';
-
+export type NotificationKind =
+    | 'published' | 'rejected' | 'edited' | 'deleted' | 'video_failed'
+    | 'submitted' | 'new_application';
+    
 export interface AppNotification {
     id : string;
     kind : NotificationKind;

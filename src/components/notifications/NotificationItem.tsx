@@ -1,4 +1,4 @@
-import { AlertTriangle,CheckCircle,Pencil,Trash2,XCircle } from "lucide-react"
+import { AlertTriangle, CheckCircle, Inbox, Pencil, Trash2, UserPlus, XCircle } from 'lucide-react'
 import type { AppNotification,NotificationKind } from "../../types/Notifications"
 import { formatWaiting } from "../../utlis/formatWaiting"
 
@@ -8,6 +8,8 @@ const KIND_STYLE : Record<NotificationKind,{ icon : typeof CheckCircle; classNam
     edited : { icon : Pencil, className : 'bg-blue-50 text-blue-600' },
     deleted : { icon : Trash2, className : 'bg-gray-100 text-gray-500' },
     video_failed : { icon : AlertTriangle, className : 'bg-amber-50 text-amber-600' },
+    submitted : { icon : Inbox, className : 'bg-violet-50 text-violet-600' },
+    new_application : { icon : UserPlus, className : 'bg-amber-50 text-amber-600' },
 };
 
 export const timeAgo = (iso:string) => {

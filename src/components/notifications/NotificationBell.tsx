@@ -19,7 +19,7 @@ const NotificationBell = () => {
 
     const { data:unread = 0 } = useUnreadCount();
     // the list is only fetched while the panel is open
-    const { data, isLoading } = useNotifications({ page_size : PANEL_SIZE }, { enabled : isOpen });
+    const { data, isLoading } = useNotifications({ page_size : PANEL_SIZE , unread : 1 }, { enabled : isOpen });
     const markRead = useMarkNotificationRead();
     const markAllRead = useMarkAllNotificationRead();
 
@@ -88,7 +88,7 @@ const NotificationBell = () => {
                         ))
                     ) : (
                         <p className="px-4 py-8 text-center text-sm text-gray-500">
-                            You're all caught up. Updates about your blogs and videos will appear here.
+                            No new notifications. You're all caught up.
                         </p>
                     )}
                 </div>
@@ -98,7 +98,9 @@ const NotificationBell = () => {
                     onClick={()=>setIsOpen(false)}
                     className="block border-t border-gray-100 px-4 py-3 text-center text-sm font-medium text-gray-700 transition hover:bg-gray-50"
                 >
-                    View all notifications
+                    {unread > notifications.length
+                        ? `View all ${unread} unread`
+                        : 'View all notifications'}
                 </Link>
             </div>
         )}

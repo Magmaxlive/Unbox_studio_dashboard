@@ -10,6 +10,8 @@ export interface AuthUser{
     name: string;
     role: 'admin' | 'contributor';
     is_super_admin : boolean;
+    email_notifications : boolean;
+    admin_digest_emails? : boolean;
 }
 
 // regitster type
@@ -92,8 +94,8 @@ export async function confirmPasswordReset(uid:string,token:string,new_password:
 }
 
 // update profile
-export async function updateProfile(name:string) : Promise<AuthUser> {
-    const response = await api.patch<AuthUser>('/auth/me/',{name});
+export async function updateProfile(data:{ name?:string, email_notifications? : boolean , admin_digest_emails? : boolean }) : Promise<AuthUser> {
+    const response = await api.patch<AuthUser>('/auth/me/',data);
     return response.data;
 }
 
