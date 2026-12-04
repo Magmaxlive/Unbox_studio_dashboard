@@ -1,4 +1,4 @@
-import type { UserRole } from "../../types/Users";
+import type { UserRole,UserRoleFilter } from "../../types/Users";
 
 interface UserRoleConfig{
     label : string;
@@ -28,3 +28,9 @@ export const USER_ROLE_OPTIONS = (Object.keys(USER_ROLE_CONFIG) as UserRole[]).m
         label : USER_ROLE_CONFIG[role].label
     })
 )
+
+export const USER_ROLE_FILTER_OPTIONS : { value : UserRoleFilter; label : string }[] = [
+    { value : 'super_admin', label : 'Super admin' },
+    { value : 'admin', label : 'Content admin' },
+    { value : 'contributor', label : 'Contributor' },
+];

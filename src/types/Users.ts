@@ -1,11 +1,12 @@
-export type UserRole = 'admin' | 'contributor';
+export type UserRole = 'admin' | 'contributor' ;
+export type UserRoleFilter = UserRole | 'super_admin';
 export type UserStatusTab = 'pending' | 'active' | 'deactivated';
 export type UserAction = 'approve' | 'decline' | 'deactivate' | 'reactivate' | 'send-password-link' | 'delete';
 
 export interface UserFilter {
     page ? : number;
     search ? : string;
-    role? : UserRole;
+    role? : UserRoleFilter;
     status?: UserStatusTab;
 }
 
