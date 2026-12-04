@@ -3,6 +3,7 @@ import { toast } from "sonner"
 import { useAuth } from "../../../contexts/AuthContext"
 import { changePassword,updateProfile,requestEmailChange } from "../../../api/auth"
 import { getApiErrorMessage,getFieldErrors } from "../../../utlis/apiErros"
+import { getRoleLabel } from "../../users/userRole"
 
 // const cardClass = "rounded-xl border border-gray-200 bg-white p-5 shadow-sm sm:p-6"
 const labelClass = "mb-1.5 block text-sm font-medium text-gray-700"
@@ -27,7 +28,7 @@ const Profilecard = () => {
 
         setIsSaving(true);
         try {
-            await updateProfile(name.trim());
+            await updateProfile({name:name.trim()});
             await refreshUser();
             toast.success('Profile updated')
         } catch (error) {
@@ -55,7 +56,7 @@ const Profilecard = () => {
                     </div>
 
                     <div>
-                        <label htmlFor="profile-role" className={labelClass}>Role</label>
+                        <label htmlFor="profile-role" className={labelClass}>{getRoleLabel(user?.role, user?.is_super_admin)}</label>
                         <input id="profile-role" type="text" value={user?.role === 'admin' ? 'Admin' : 'Contributor'} disabled className={inputClass} />
                     </div>
                     
@@ -212,6 +213,7 @@ const PasswordCard = () => {
 }
 
 // a settings section: heading on the left on wide screens, card on the right
+// heading on the left on wide screens, card on the right; stacked on phones
 const SettingsSection = ({ title, description, children }:{
     title : string; description : string; children : React.ReactNode;
 }) => (
@@ -224,6 +226,87 @@ const SettingsSection = ({ title, description, children }:{
     </div>
 )
 
+type EmailSetting = 'email_notifications' | 'admin_digest_emails';
+
+const SettingSwitch = ({ setting, title, description, onMessage, offMessage }:{
+    setting : EmailSetting;
+    title : string;
+    description : string;
+    onMessage : string;
+    offMessage : string;
+}) => {
+    const { user, refreshUser } = useAuth();
+    const [isSaving, setIsSaving] = useState(false);
+    const enabled = user?.[setting] ?? true;
+    const labelId = `${setting}-label`;
+
+    const toggle = async () => {
+        setIsSaving(true);
+        try {
+            await updateProfile({ [setting] : !enabled });
+            await refreshUser();
+            toast.success(!enabled ? onMessage : offMessage);
+        } catch (err) {
+            toast.error(getApiErrorMessage(err));
+        } finally {
+            setIsSaving(false);
+        }
+    }
+
+    return (
+        <div className="flex items-start justify-between gap-4">
+            <div>
+                <p id={labelId} className="text-sm font-medium text-gray-900">{title}</p>
+                <p className="mt-1 text-sm text-gray-500">{description}</p>
+            </div>
+            <button
+                type="button"
+                role="switch"
+                aria-checked={enabled}
+                aria-labelledby={labelId}
+                onClick={toggle}
+                disabled={isSaving}
+                className={`relative mt-0.5 h-6 w-11 shrink-0 cursor-pointer rounded-full transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 focus-visible:ring-offset-2 disabled:cursor-wait disabled:opacity-50 ${
+                    enabled ? 'bg-blue-600' : 'bg-gray-300'
+                }`}
+            >
+                <span className={`absolute left-0.5 top-0.5 size-5 rounded-full bg-white shadow transition-transform ${enabled ? 'translate-x-5' : 'translate-x-0'}`} />
+            </button>
+        </div>
+    )
+}
+
+const NotificationsCard = () => {
+    const { user } = useAuth();
+    const isAdmin = user?.role === 'admin';
+
+    return (
+        <div className="space-y-6">
+            <SettingSwitch
+                setting="email_notifications"
+                title="Email me about my blogs and videos"
+                description="When something is published, needs changes, is removed, or a video can't be processed. You'll always see these in the bell."
+                onMessage="Content emails turned on"
+                offMessage="Content emails turned off"
+            />
+
+            {isAdmin && (
+                <div className="border-t border-gray-100 pt-6">
+                    <SettingSwitch
+                        setting="admin_digest_emails"
+                        title="Daily summary of what's waiting"
+                        description={user?.is_super_admin
+                            ? 'One email a day, only when content is waiting for review or new contributors are waiting for approval.'
+                            : 'One email a day, only when content is waiting for review.'}
+                        onMessage="Daily summary turned on"
+                        offMessage="Daily summary turned off"
+                    />
+                </div>
+            )}
+        </div>
+    )
+}
+
 const SettingsPage = () => (
     <div className="flex max-w-5xl flex-col gap-8">
         <h1 className="text-2xl font-bold sm:text-3xl">Settings</h1>
@@ -235,6 +318,10 @@ const SettingsPage = () => (
         </SettingsSection>
         <SettingsSection title="Password" description="Changing it signs you out on your other devices.">
             <PasswordCard />
+        </SettingsSection>
+
+        <SettingsSection title="Notifications" description="Choose how Unbox tells you about your content.">
+            <NotificationsCard />
         </SettingsSection>
     </div>
 )

@@ -1,10 +1,12 @@
 import { useState,useEffect,useRef } from 'react'
 import { useAuth } from '../../contexts/AuthContext'
-import { Bell,ChevronDown,User,Settings,Menu } from 'lucide-react'
+import { ChevronDown,Settings,Menu } from 'lucide-react'
 import LogoutButton from '../ui/LogoutButton'
 import { Link } from 'react-router-dom'
 import ConfirmDialog from '../ui/ConfirmDialog'
 import { useNavigate } from 'react-router-dom'
+import NotificationBell from '../notifications/NotificationBell'
+import { getRoleLabel } from '../users/userRole'
 
 interface HeaderProps{
     onMenuClick: ()=> void
@@ -68,12 +70,7 @@ const Header = ({onMenuClick}:HeaderProps) => {
         
 
         <div className="flex items-center gap-3">
-            <button className='rounded-full p-3 text-gray-800 transition cursor-pointer hover:bg-gray-200'
-            aria-label='notifications'
-            >
-                <Bell size={20}/>
-
-            </button>
+            <NotificationBell/>
 
             {/* profile */}
             <div className="relative" ref={profileRef}>
@@ -84,7 +81,7 @@ const Header = ({onMenuClick}:HeaderProps) => {
                         </div>
                         <div className="hidden text-left sm:block">
                             <h3 className="font-semibold text-ink text-sm capitalize">{user?.name}</h3>
-                            <h4 className="text-xs text-gray-500 capitalize">{user?.role}</h4>
+                            <h4 className="text-xs text-gray-500 capitalize">{getRoleLabel(user?.role,user?.is_super_admin)}</h4>
                         </div>
                     
                         <ChevronDown

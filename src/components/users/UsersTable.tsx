@@ -97,9 +97,7 @@ const UsersTable = ({users,isFetching = false,tab,currentUserId,busyId,onAction}
                                 </>
                             ) : (
                                 <>
-                                    <td className={tdClass}><UserRoleBadge role={user.role} />                                 {user.is_super_admin && (
-                                    <span className="ml-2 rounded-full bg-violet-100 px-2 py-0.5 text-xs font-medium text-violet-700">Super admin</span>
-                                )}</td>
+                                    <td className={tdClass}><UserRoleBadge role={user.role} isSuperAdmin={user.is_super_admin} /></td>
                                     <td className={`${tdClass} whitespace-nowrap text-gray-600`}>
                                         {plural(user.blog_count, 'blog')} · {plural(user.video_count, 'video')}
                                     </td>

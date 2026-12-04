@@ -1,12 +1,11 @@
 import { useEffect,useState } from 'react'
 import { isAxiosError } from 'axios'
 import { toast } from 'sonner'
-import { UserPlus } from 'lucide-react'
 import DeclineDialog from '../DeclineDialog'
 import InviteUserDialog from '../InviteUserDialog'
 import ConfirmDialog from '../../ui/ConfirmDialog'
 import UsersTable from '../UsersTable'
-import type { User,UserFilter,UserRole,UserStatusTab,UserAction } from '../../../types/Users'
+import type { User,UserFilter,UserRole,UserStatusTab,UserAction,UserRoleFilter } from '../../../types/Users'
 import Pagination from '../../ui/Pagination'
 import { useUsers,useUserAction,useUserCounts } from '../../../hooks/queries/users'
 import { useAuth } from '../../../contexts/AuthContext'
@@ -14,9 +13,11 @@ import { useSearchParams } from 'react-router-dom'
 import UseDebounce from '../../../hooks/UseDebounce'
 import UserFilters from '../UserFilters'
 import { handleMutationError } from '../../../utlis/handleMutationError'
+import { HelpCircle, UserPlus } from 'lucide-react'
+import RolesGuideModal from '../RoleGuideModal'
 
 const PAGE_SIZE = 12;
-const USER_ROLES : UserRole[] = ['admin','contributor'];
+// const USER_ROLES : UserRole[] = ['admin','contributor'];
 const TABS : { value : UserStatusTab; label : string }[] = [
     { value : 'pending' , label : 'Pending' },
     { value : 'active' , label : 'Active' },
@@ -28,6 +29,8 @@ const UserPage = () => {
     const { user:currentUser } = useAuth();
     const [searchParms,setSearchParams] = useSearchParams();
 
+    const [isGuideOpen, setIsGuideOpen] = useState(false);
+
         // filter live in the URL
     const tabParam = searchParms.get('status') as UserStatusTab | null ;
     const tab : UserStatusTab = tabParam && TABS.some((t)=>t.value === tabParam) ? tabParam : 'active';
@@ -36,8 +39,10 @@ const UserPage = () => {
     const pageParam = Number(searchParms.get('page'))
     const currentPage = Number.isInteger(pageParam) && pageParam > 1 ? pageParam : 1;
 
+    const ROLE_FILTERS : UserRoleFilter[] = ['super_admin', 'admin', 'contributor'];
+
     const roleParam = searchParms.get('role') ?? '';
-    const role : UserRole | '' = USER_ROLES.includes(roleParam as UserRole)
+    const role : UserRoleFilter | '' = ROLE_FILTERS.includes(roleParam as UserRole)
     ? roleParam as UserRole : '';
 
     
@@ -161,13 +166,23 @@ const UserPage = () => {
     <div className="flex flex-col gap-6">
         <div className="flex flex-wrap items-center justify-between gap-4">
             <h1 className="text-2xl font-bold sm:text-3xl">Users</h1>
-            <button
+            
+            <div className="flex items-center gap-2">
+                <button
+                    type="button"
+                    onClick={()=>setIsGuideOpen(true)}
+                    className="flex cursor-pointer items-center gap-2 rounded-lg border border-gray-200 bg-white px-4 py-2.5 text-sm font-medium text-gray-700 transition hover:bg-gray-50"
+                >
+                    <HelpCircle size={16} /> How roles work
+                </button>
+                <button
                 type="button"
                 onClick={()=>setIsInviteOpen(true)}
                 className="flex cursor-pointer items-center gap-2 rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-medium text-white transition hover:bg-blue-700"
             >
-                <UserPlus size={16} /> Invite someone
+                <UserPlus size={16} /> Invite
             </button>
+            </div>
         </div>
 
         {/* status tabs with counts */}
@@ -251,6 +266,8 @@ const UserPage = () => {
             onConfirm={()=>{ if (toDelete) run(toDelete, 'delete', undefined, ()=>setToDelete(null)); }}
             onClose={()=>{ if (!busyId) setToDelete(null); }}
         />
+
+        <RolesGuideModal isOpen={isGuideOpen} onClose={()=>setIsGuideOpen(false)} />
     </div>
   )
 }

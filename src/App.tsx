@@ -22,6 +22,7 @@ import VerifyEmailPage from './components/auth/pages/VerifyEmailPage'
 import ResetPasswordPage from './components/auth/pages/ResetPasswordPage'
 import SettingsPage from './components/settings/page/SettingsPage'
 import ConfirmEmailChangePage from './components/auth/pages/ConfirmEmailChangePage'
+import NotificationsPage from './components/notifications/pages/NotificationPage'
 
 
 const router = createBrowserRouter(
@@ -50,6 +51,7 @@ const router = createBrowserRouter(
               <Route path='/' element={<Navigate to='/dashboard' replace />}/>
               <Route path='/dashboard'  element={<DashboardPage/>} />
               <Route path='/settings' element={<SettingsPage/>} />
+              <Route path='/notifications' element={<NotificationsPage/>} />
 
               {/* categories */}
               <Route path='/categories'  element={<CategoryPage/>} />

@@ -14,6 +14,9 @@ import Pagination from '../../ui/Pagination'
 import type { Blog } from '../../../types/Blogs'
 import type { Video } from '../../../types/Videos'
 import { isAxiosError } from 'axios'
+import { toast } from 'sonner'
+import { useBlog } from '../../../hooks/queries/blogs'
+import { useVideo } from '../../../hooks/queries/videos'
 
 
 const OVERDUE_DAYS = 3;
@@ -91,6 +94,36 @@ const ReviewPage = () => {
     const [blogToView, setBlogToView] = useState<Blog | null>(null);
     const [videoToView, setVideoToView] = useState<Video | null>(null);
 
+        // ?view=video:<id> or ?view=blog:<id> (from a notification): open that preview
+    const viewParam = searchParams.get('view') ?? '';
+    const [viewKind, viewId] = viewParam.split(':');
+    const linkedBlog = useBlog(viewKind === 'blog' ? viewId : '');
+    const linkedVideo = useVideo(viewKind === 'video' ? viewId : undefined);
+
+    useEffect(()=>{
+        if (viewKind === 'blog' && linkedBlog.data?.id === viewId) setBlogToView(linkedBlog.data);
+        if (viewKind === 'video' && linkedVideo.data?.id === viewId) setVideoToView(linkedVideo.data);
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    },[linkedBlog.data, linkedVideo.data, viewKind, viewId])
+
+    useEffect(()=>{
+        const failed = (viewKind === 'blog' && linkedBlog.isError) || (viewKind === 'video' && linkedVideo.isError);
+        if (failed) {
+            toast.error('That item is no longer available.');
+            updateParams({ view : null }, { resetPage : false, replace : true });
+        }
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    },[linkedBlog.isError, linkedVideo.isError, viewKind])
+
+    const closeBlogView = () => {
+        setBlogToView(null);
+        if (viewParam) updateParams({ view : null }, { resetPage : false, replace : true });
+    }
+    const closeVideoView = () => {
+        setVideoToView(null);
+        if (viewParam) updateParams({ view : null }, { resetPage : false, replace : true });
+    }
+
     const openItem = (entry:ReviewItem) => {
         if (entry.kind === 'blog') setBlogToView(entry.item);
         else setVideoToView(entry.item);
@@ -99,11 +132,11 @@ const ReviewPage = () => {
     // editing from here comes back here, to the same filtered view
     const returnTo = `${REVIEW_PATH}${window.location.search}`;
     const editBlog = (blog:Blog) => {
-        setBlogToView(null);
+        closeBlogView();
         navigate(`/blogs/${blog.id}/edit`, { state : { returnTo } });
     }
     const editVideo = (video:Video) => {
-        setVideoToView(null);
+        closeVideoView();
         navigate(`/videos/${video.id}/edit`, { state : { returnTo } });
     }
 
@@ -297,12 +330,12 @@ const ReviewPage = () => {
 
         
 
-        {blogToView && (
+                {blogToView && (
             <BlogViewModal
                 blog={blogToView}
                 user={user}
                 isAdmin
-                onClose={()=>setBlogToView(null)}
+                onClose={closeBlogView}
                 onEdit={editBlog}
             />
         )}
@@ -312,7 +345,7 @@ const ReviewPage = () => {
                 video={videoToView}
                 user={user}
                 isAdmin
-                onClose={()=>setVideoToView(null)}
+                onClose={closeVideoView}
                 onEdit={editVideo}
             />
         )}

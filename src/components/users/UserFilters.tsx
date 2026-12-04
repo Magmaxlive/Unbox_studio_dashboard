@@ -1,10 +1,10 @@
 import { Search,X } from "lucide-react"
-import type { UserRole } from "../../types/Users";
-import { USER_ROLE_OPTIONS } from "./userRole";
+import type { UserRole,UserRoleFilter } from "../../types/Users";
+import { USER_ROLE_FILTER_OPTIONS } from "./userRole";
 
 interface UserFilterProps{
     search : string;
-    role : UserRole | '';
+    role : UserRoleFilter | '';
     onSearchChange : (value:string)=>void;
     onRoleChange : (value:UserRole | '')=>void;
     onClear : ()=>void;
@@ -38,7 +38,7 @@ const UserFilters = ({search,role,onClear,onRoleChange,onSearchChange}:UserFilte
                 className={selectClass}
             >
                 <option value="">All roles</option>
-                {USER_ROLE_OPTIONS.map((option)=>(
+                {USER_ROLE_FILTER_OPTIONS.map((option)=>(
                     <option key={option.value} value={option.value}>{option.label}</option>
                 ))}
 
