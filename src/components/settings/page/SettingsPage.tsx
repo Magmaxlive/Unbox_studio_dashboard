@@ -3,6 +3,7 @@ import { toast } from "sonner"
 import { useAuth } from "../../../contexts/AuthContext"
 import { changePassword,updateProfile,requestEmailChange } from "../../../api/auth"
 import { getApiErrorMessage,getFieldErrors } from "../../../utlis/apiErros"
+import { getRoleLabel } from "../../users/userRole"
 
 // const cardClass = "rounded-xl border border-gray-200 bg-white p-5 shadow-sm sm:p-6"
 const labelClass = "mb-1.5 block text-sm font-medium text-gray-700"
@@ -55,7 +56,7 @@ const Profilecard = () => {
                     </div>
 
                     <div>
-                        <label htmlFor="profile-role" className={labelClass}>Role</label>
+                        <label htmlFor="profile-role" className={labelClass}>{getRoleLabel(user?.role, user?.is_super_admin)}</label>
                         <input id="profile-role" type="text" value={user?.role === 'admin' ? 'Admin' : 'Contributor'} disabled className={inputClass} />
                     </div>
                     

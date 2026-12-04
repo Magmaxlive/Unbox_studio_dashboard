@@ -4,6 +4,7 @@ import Modal from "../ui/Modal"
 import { useInviteUser } from "../../hooks/queries/users"
 import { getApiErrorMessage,getFieldErrors } from "../../utlis/apiErros"
 import type { UserRole } from "../../types/Users"
+import { getRoleLabel } from "./userRole"
 
 interface InviteUserDialogProps {
     isOpen : boolean;
@@ -74,7 +75,7 @@ const InviteUserDialog = ({ isOpen,onclose }:InviteUserDialogProps) => {
                         <label key={option} className={`flex cursor-pointer items-start gap-2 rounded-lg border px-3 py-2.5 text-sm ${role === option ? 'border-gray-900 bg-gray-50' : 'border-gray-200'}`}>
                             <input type="radio" name="invite-role" checked={role === option} onChange={()=>setRole(option)} className="mt-0.5 accent-gray-900" />
                             <span>
-                                <span className="block font-medium capitalize text-gray-900">{option}</span>
+                                <span className="block font-medium text-gray-900">{getRoleLabel(option)}</span>
                                 <span className="block text-xs text-gray-500">
                                     {option === 'admin' ? 'Reviews and manages all content' : 'Submits blogs and videos'}
                                 </span>
