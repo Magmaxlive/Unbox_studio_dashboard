@@ -2,7 +2,7 @@ export type NotificationKind = 'published' | 'rejected' | 'edited' | 'deleted' |
 
 export interface AppNotification {
     id : string;
-    king : NotificationKind;
+    kind : NotificationKind;
     title : string;
     message : string;
     link : string;   //dashboard path
