@@ -37,8 +37,8 @@ const RolesGuideModal = ({ isOpen, onClose }:RolesGuideModalProps) => {
             <div className="overflow-hidden rounded-xl border border-gray-200">
                 {[
                     { role : 'contributor' as const, superAdmin : false, text : 'Creates and submits their own blogs and videos. Joins by signing up (and being approved) or by invitation.' },
-                    { role : 'admin' as const, superAdmin : false, text : 'Reviews, publishes, rejects, archives and edits any content. Manages categories. Invites, deactivates and reactivates contributors.' },
-                    { role : 'admin' as const, superAdmin : true, text : 'Everything a content admin can do, plus new contributor applications in the daily summary email, and full access to Django admin.' },
+                    { role : 'admin' as const, superAdmin : false, text : 'Reviews, publishes, rejects, archives and edits any content. Manages categories.' },
+                    { role : 'admin' as const, superAdmin : true, text : 'Everything a content admin can do, plus Invites, deactivates and reactivates contributors. and daily summary email, and full access to Django admin.' },
                 ].map((item)=>(
                     <div key={`${item.role}-${item.superAdmin}`} className="flex items-start gap-4 border-b border-gray-100 p-4 last:border-0">
                         <div className="w-28 shrink-0 pt-0.5">
@@ -55,7 +55,7 @@ const RolesGuideModal = ({ isOpen, onClose }:RolesGuideModalProps) => {
                 <p className="text-sm leading-6 text-gray-600">
                     Admin roles give wide access, so they're kept out of the dashboard on purpose: a content
                     admin's account can never promote itself or create new super admins. That's also why
-                    admin and super admin accounts can't be deactivated or deleted from this page.
+                    super admin accounts can't be deactivated or deleted from this page.
                 </p>
             </div>
 
@@ -68,8 +68,10 @@ const RolesGuideModal = ({ isOpen, onClose }:RolesGuideModalProps) => {
                                 Open Django admin and sign in with <strong>your usual Unbox email and password</strong>.
                                 Then go to <strong>Accounts → Users</strong>, and find them by email.
                             </li>
-                            <li>Set <strong>Role</strong> to Admin and <strong>Approval status</strong> to Approved, with <strong>Active</strong> ticked.</li>
-                            <li>Tick <strong>Staff status</strong> and <strong>Superuser status</strong>, then <strong>Save</strong>.</li>
+                            <li>
+                                Tick <strong>Superuser status</strong> and <strong>Save</strong>. Everything else is set
+                                for you: the Admin role, staff access, approval, and an active account.
+                            </li>
                             <li>Ask them to sign out of the dashboard and back in.</li>
                         </ol>
                     </div>
@@ -78,7 +80,7 @@ const RolesGuideModal = ({ isOpen, onClose }:RolesGuideModalProps) => {
                         <h3 className={sectionTitle}>Make someone a content admin</h3>
                         <ol className={stepClass}>
                             <li>In Django admin, open their account.</li>
-                            <li>Set <strong>Role</strong> to Admin, and leave <strong>Staff status</strong> and <strong>Superuser status</strong> unticked.</li>
+                            <li>leave <strong>Staff status</strong> and <strong>Superuser status</strong> unticked.</li>
                         </ol>
                     </div>
 
