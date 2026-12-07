@@ -3,6 +3,7 @@ import ActionButton from "../ui/ActionButton";
 import formatDate from "../../utlis/formatDate";
 import UserRoleBadge from "./UserRoleBadge";
 import { formatWaiting } from "../../utlis/formatWaiting";
+import TableScroll from "../ui/TableScroll";
 
 interface UserTableProps {
     users : User[];
@@ -38,7 +39,7 @@ const UsersTable = ({users,isFetching = false,tab,currentUserId,busyId,onAction}
     const isPending = tab === 'pending';
 
   return (
-    <div className={`overflow-x-auto rounded-xl border border-gray-200 bg-white shadow-sm transition-opacity ${isFetching ? 'opacity-60':''}`}>
+    <TableScroll dimmed={isFetching}>
         <table className="w-full min-w-[820px] text-sm">
             <thead className="border-b border-gray-200 bg-gray-50">
                 <tr>
@@ -210,7 +211,7 @@ const UsersTable = ({users,isFetching = false,tab,currentUserId,busyId,onAction}
             
         </table>
       
-    </div>
+    </TableScroll>
   )
 }
 

@@ -17,6 +17,7 @@ import { isAxiosError } from 'axios'
 import { toast } from 'sonner'
 import { useBlog } from '../../../hooks/queries/blogs'
 import { useVideo } from '../../../hooks/queries/videos'
+import TableScroll from '../../ui/TableScroll'
 
 
 const OVERDUE_DAYS = 3;
@@ -33,6 +34,7 @@ const thumbnailOf = (entry:ReviewItem) =>
     entry.kind === 'blog'
         ? entry.item.cover_image_detail?.thumbnail_url ?? null
         : entry.item.thumbnail_detail?.thumbnail_url ?? entry.item.media?.poster_url ?? null;
+
 
 const ReviewPage = () => {
     const {user} = useAuth();
@@ -178,8 +180,8 @@ const ReviewPage = () => {
         }
 
         return (
-            <div className={`overflow-x-auto rounded-xl border border-gray-200 bg-white shadow-sm transition-opacity ${queue.isFetching ? 'opacity-70' : ''}`}>
-                <table className="w-full min-w-[760px] text-sm">
+            <TableScroll dimmed={queue.isFetching}>
+                <table className="w-full min-w-[820px] text-sm">
                     <thead className="border-b border-gray-200 bg-gray-50">
                         <tr>
                             <th scope="col" className={thClass}>item</th>
@@ -245,12 +247,12 @@ const ReviewPage = () => {
                         })}
                     </tbody>
                 </table>
-            </div>
+            </TableScroll>
         )
     }
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex min-w-0 flex-col gap-6">
         <div>
             <h1 className="text-2xl font-bold sm:text-3xl">Review</h1>
             <p className="mt-1 text-sm text-gray-500">Pending blogs and videos, oldest first.</p>
