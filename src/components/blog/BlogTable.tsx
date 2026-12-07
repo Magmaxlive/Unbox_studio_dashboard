@@ -6,6 +6,7 @@ import BlogCategoryBadge from "./BlogCategoryBadge"
 import { getEditBlockedReason,getDeleteBlockedReason } from "./blogPermissions"
 import ActionButton from "../ui/ActionButton"
 import type { AuthUser } from "../../api/auth"
+import TableScroll from "../ui/TableScroll"
 
 interface BlogSelection {
     selectedIds : Set<string>;
@@ -36,7 +37,7 @@ const BlogTable = ({blogs,isAdmin,isFetching=false,selection=null,onView,onEdit,
     const allOnPageSelected = pageIds.length > 0 && selectedOnPage === pageIds.length;
 
   return (
-    <div className={`overflow-x-auto rounded-xl border border-gray-200 bg-white shadow-sm transition-opacity ${isFetching ? 'opacity-60':''}`}>
+    <TableScroll dimmed={isFetching}>
         <table className="w-full min-w-[760px] text-sm">
             <thead className="border-b border-gray-200 bg-gray-50">
                 <tr>
@@ -184,7 +185,7 @@ const BlogTable = ({blogs,isAdmin,isFetching=false,selection=null,onView,onEdit,
             
         </table>
       
-    </div>
+    </TableScroll>
   )
 }
 

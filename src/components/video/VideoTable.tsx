@@ -7,6 +7,7 @@ import BlogCategoryBadge from "../blog/BlogCategoryBadge"
 import formatDate from "../../utlis/formatDate"
 import ActionButton from "../ui/ActionButton"
 import { getDeleteBlockedReason, getEditBlockedReason } from "./videoPermissions"
+import TableScroll from "../ui/TableScroll"
 
 interface VideoSelection {
     selectedIds : Set<string>;
@@ -48,7 +49,7 @@ const VideoTable = ({videos, user, isAdmin, isFetching=false, selection=null, on
     const allOnPageSelected = pageIds.length > 0 && selectedOnPage === pageIds.length;
 
   return (
-    <div className={`overflow-x-auto rounded-xl border border-gray-200 bg-white shadow-sm transition-opacity ${isFetching ? 'opacity-60' : ''}`}>
+    <TableScroll dimmed={isFetching}>
         <table className="w-full min-w-[820px] text-sm">
             <thead className="border-b border-gray-200 bg-gray-50">
                 <tr>
@@ -183,7 +184,7 @@ const VideoTable = ({videos, user, isAdmin, isFetching=false, selection=null, on
                 })}
             </tbody>
         </table>
-    </div>
+    </TableScroll>
   )
 }
 
