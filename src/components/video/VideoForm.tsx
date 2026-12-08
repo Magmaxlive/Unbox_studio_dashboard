@@ -115,9 +115,9 @@ const VideoForm = ({initialVideo, liveVideo}:VideoFormProps) => {
         navigate(path, options);
     }
 
-     // a file picked on /videos/new, uploaded once the draft exists
-     const pendingFileRef = useRef<File | null>(null);
-     const [pendingFileName,setPendingFileName] = useState('');
+    // a file picked on /videos/new, uploaded once the draft exists
+    const pendingFileRef = useRef<File | null>(null);
+    const [pendingFileName,setPendingFileName] = useState('');
 
     // a file handed over from /videos/new: read once, then cleared from history
     const handedOverFile = useRef<File | null>(
@@ -125,7 +125,12 @@ const VideoForm = ({initialVideo, liveVideo}:VideoFormProps) => {
     ).current;
 
     const [isUploading,setIsUploading] = useState(false);
-    const handleUploadBusyChange = useCallback((busy:boolean)=>setIsUploading(busy),[])
+    // an upload started in this session: the file is already stored, but Save is offered
+    const [uploadedFile,setUploadedFile] = useState(false);
+    const handleUploadBusyChange = useCallback((busy:boolean)=>{
+        setIsUploading(busy);
+        if (busy) setUploadedFile(true);
+    },[])
 
     // the author's next step: admins publish, contributors submit
     const preferredTransition : VideoTransition = isAdmin ? 'publish' : 'submit';
@@ -234,6 +239,7 @@ const VideoForm = ({initialVideo, liveVideo}:VideoFormProps) => {
                     storedAltRef.current[saved.thumbnail_detail.id] = saved.thumbnail_detail.alt_text;
                 }
                 setBaseline(savedValues);
+                setUploadedFile(false);
                 form.reset(savedValues);
             }
 
@@ -271,20 +277,39 @@ const VideoForm = ({initialVideo, liveVideo}:VideoFormProps) => {
         }
     });
 
-        useEffect(()=>{
-            if (handedOverFile) {
-                const { pendingUpload:_, ...rest } = (location.state ?? {}) as Record<string, unknown>;
-                navigate(location.pathname, { replace : true, state : rest });
-            }
-            // eslint-disable-next-line react-hooks/exhaustive-deps
-        },[])
+    // unsaved changes
+    const currentValues = useSelector(form.store, (state)=>state.values);
+    const isSubmitting = useSelector(form.store, (state)=>state.isSubmitting);
+    const hasUnsavedChanges = JSON.stringify(currentValues) !== JSON.stringify(baseline);
+    const sourceType = currentValues.source_type;
+
+    // edit mode, uploaded video: wait until the file is uploaded and processed
+    const mediaStatus = currentVideo?.media?.status;
+    const waitingForMedia =
+        isEditing && sourceType === 'upload' && (isUploading || mediaStatus !== 'ready');
+
+    // a picked file (new video) or a finished upload isn't a form value, but still
+    // enables Save. Kept out of hasUnsavedChanges so the leave warning ignores it.
+    const canSave = hasUnsavedChanges || Boolean(pendingFileName) || (uploadedFile && !waitingForMedia);
+
+    useEffect(()=>{
+        if (handedOverFile) {
+            const { pendingUpload:_, ...rest } = (location.state ?? {}) as Record<string, unknown>;
+            navigate(location.pathname, { replace : true, state : rest });
+        }
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    },[])
 
     const handleSave = (intent:SaveIntent) => {
+        // create mode: nothing to save or submit yet
+        // edit mode: only plain "save" needs changes; "save and submit/publish" is always allowed
+        const nothingToSave = !canSave && (!isEditing || intent === 'save');
+        if (nothingToSave) return;
         intentRef.current = intent;
         form.handleSubmit();
     }
 
-        // choosing a file on a new video saves the draft, then the upload starts
+    // choosing a file on a new video saves the draft, then the upload starts
     const handlePickNewFile = async (file:File | undefined) => {
         if (!file) return;
         const check = await checkVideoFile(file);
@@ -298,11 +323,6 @@ const VideoForm = ({initialVideo, liveVideo}:VideoFormProps) => {
         handleSave('save');   // a title is needed, as for any save
     }
 
-    // unsaved changes
-    const currentValues = useSelector(form.store, (state)=>state.values);
-    const isSubmitting = useSelector(form.store, (state)=>state.isSubmitting);
-    const hasUnsavedChanges = JSON.stringify(currentValues) !== JSON.stringify(baseline);
-
     useUnSavedChangesWarning((hasUnsavedChanges && !isSubmitting) || isUploading);
 
     const blocker = useBlocker(({ currentLocation, nextLocation }) =>
@@ -314,10 +334,9 @@ const VideoForm = ({initialVideo, liveVideo}:VideoFormProps) => {
 
     const handleLeave = () => navigate(returnTo);
 
-    const sourceType = currentValues.source_type;
     const showRejectionReason = currentVideo?.status === 'rejected' && Boolean(currentVideo?.rejection_reason);
 
-        // a new upload video can't be submitted yet: the file uploads after the draft exists
+    // a new upload video can't be submitted yet: the file uploads after the draft exists
     const isNewUpload = !isEditing && sourceType === 'upload';
     const showNextAction = Boolean(nextTransition) && !isNewUpload;
     const saveButtonLabel = isNewUpload && pendingFileName ? 'Save draft and upload' : saveLabel;
@@ -459,7 +478,7 @@ const VideoForm = ({initialVideo, liveVideo}:VideoFormProps) => {
                             )}
                         </form.Field>
                     ) : (
-                                                <div className="space-y-3">
+                        <div className="space-y-3">
                             <span className={labelClass}>Video file</span>
 
                             {currentVideo ? (
@@ -595,13 +614,12 @@ const VideoForm = ({initialVideo, liveVideo}:VideoFormProps) => {
                 </form.Field>
 
                 {/* actions */}
-                                {/* actions */}
                 <div className="flex flex-col gap-2 border-t border-gray-100 pt-4">
                     {showNextAction && nextTransition && (
                         <button
                             type="button"
                             onClick={()=>handleSave(nextTransition)}
-                            disabled={isSubmitting}
+                            disabled={isSubmitting || waitingForMedia || (!isEditing && !canSave)}
                             className={`cursor-pointer rounded-lg px-4 py-2.5 text-sm font-medium text-white transition disabled:cursor-not-allowed disabled:opacity-50 ${
                                 nextTransition === 'publish' ? 'bg-green-600 hover:bg-green-700' : 'bg-gray-900 hover:bg-gray-700'
                             }`}
@@ -613,7 +631,7 @@ const VideoForm = ({initialVideo, liveVideo}:VideoFormProps) => {
                     <button
                         type="button"
                         onClick={()=>handleSave('save')}
-                        disabled={isSubmitting}
+                        disabled={isSubmitting || !canSave}
                         className="cursor-pointer rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-medium text-white transition hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50"
                     >
                         {isSubmitting && !showNextAction ? 'Saving...' : saveButtonLabel}
@@ -628,10 +646,12 @@ const VideoForm = ({initialVideo, liveVideo}:VideoFormProps) => {
                         Cancel
                     </button>
 
-                    {isNewUpload && (
+                    {(isNewUpload || waitingForMedia) && (
                         <p className="flex items-start gap-2 pt-1 text-xs leading-5 text-gray-500">
                             <Info size={14} className="mt-0.5 shrink-0 text-gray-400" />
-                            You can {isAdmin ? 'publish' : 'submit'} once the video has finished uploading and processing.
+                            {mediaStatus === 'failed' && !isUploading
+                                ? 'The last upload failed. Upload the video again to continue.'
+                                : `You can ${isAdmin ? 'publish' : 'submit'} once the video has finished uploading and processing.`}
                         </p>
                     )}
                 </div>
