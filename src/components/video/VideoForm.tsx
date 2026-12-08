@@ -320,7 +320,10 @@ const VideoForm = ({initialVideo, liveVideo}:VideoFormProps) => {
         setFieldErrors(({media:_, ...rest})=>rest);
         pendingFileRef.current = file;
         setPendingFileName(file.name);
-        handleSave('save');   // a title is needed, as for any save
+        // submit directly: handleSave would see stale state here (pendingFileName not updated yet).
+        // A title is needed, as for any save, so validation shows the error if it's missing.
+        intentRef.current = 'save';
+        form.handleSubmit();
     }
 
     useUnSavedChangesWarning((hasUnsavedChanges && !isSubmitting) || isUploading);
