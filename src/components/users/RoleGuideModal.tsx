@@ -80,16 +80,19 @@ const RolesGuideModal = ({ isOpen, onClose }:RolesGuideModalProps) => {
                         <h3 className={sectionTitle}>Make someone a content admin</h3>
                         <ol className={stepClass}>
                             <li>In Django admin, open their account.</li>
-                            <li>leave <strong>Staff status</strong> and <strong>Superuser status</strong> unticked.</li>
+                            <li>leave <strong>Superuser status</strong> unticked and <strong>Save</strong>. Everything else will set automatically.</li>
                         </ol>
                     </div>
 
                     <div className="space-y-2">
                         <h3 className={sectionTitle}>Remove admin rights</h3>
-                        <p className="text-sm leading-6 text-gray-600">
-                            Untick <strong>Superuser status</strong> and <strong>Staff status</strong> to make a super admin a
-                            content admin. Also set <strong>Role</strong> to Contributor to remove admin access completely.
-                        </p>
+
+                        <ol className={stepClass}>
+                            <li>Untick <strong>Superuser status</strong> to make a super admin a
+                            content admin.</li>
+                            <li>Also set <strong>Role</strong> to Contributor to remove admin access completely.</li>
+                        </ol>
+                        
                     </div>
 
                     <div className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-800">

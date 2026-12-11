@@ -125,12 +125,10 @@ const VideoForm = ({initialVideo, liveVideo}:VideoFormProps) => {
     ).current;
 
     const [isUploading,setIsUploading] = useState(false);
-    // an upload started in this session: the file is already stored, but Save is offered
-    const [uploadedFile,setUploadedFile] = useState(false);
-    const handleUploadBusyChange = useCallback((busy:boolean)=>{
-        setIsUploading(busy);
-        if (busy) setUploadedFile(true);
-    },[])
+    const handleUploadBusyChange = useCallback((busy:boolean)=>setIsUploading(busy),[])
+
+    // the file saved with the video when the page opened (or at the last save)
+    const [savedMediaId,setSavedMediaId] = useState<string | null>(initialVideo?.media?.id ?? null);
 
     // the author's next step: admins publish, contributors submit
     const preferredTransition : VideoTransition = isAdmin ? 'publish' : 'submit';
@@ -239,7 +237,7 @@ const VideoForm = ({initialVideo, liveVideo}:VideoFormProps) => {
                     storedAltRef.current[saved.thumbnail_detail.id] = saved.thumbnail_detail.alt_text;
                 }
                 setBaseline(savedValues);
-                setUploadedFile(false);
+                setSavedMediaId(saved.media?.id ?? null);
                 form.reset(savedValues);
             }
 
@@ -287,6 +285,11 @@ const VideoForm = ({initialVideo, liveVideo}:VideoFormProps) => {
     const mediaStatus = currentVideo?.media?.status;
     const waitingForMedia =
         isEditing && sourceType === 'upload' && (isUploading || mediaStatus !== 'ready');
+
+    // a finished replacement: the file is already stored, but Save is offered.
+    // A cancelled upload leaves the file unchanged, so Save stays off.
+    const currentMediaId = currentVideo?.media?.id ?? null;
+    const uploadedFile = Boolean(currentMediaId) && currentMediaId !== savedMediaId;
 
     // a picked file (new video) or a finished upload isn't a form value, but still
     // enables Save. Kept out of hasUnsavedChanges so the leave warning ignores it.
