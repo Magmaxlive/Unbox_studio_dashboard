@@ -1,5 +1,6 @@
 import axios from "axios";
 import { toast } from "sonner";
+import { getDetailMessage } from "./apiErros";
 
 interface MutationErrorHandlers {
   setFieldErrors?: (errors: Record<string, string>) => void;
@@ -7,18 +8,6 @@ interface MutationErrorHandlers {
 
 // Keys DRF uses for errors that don't belong to a specific field.
 const NON_FIELD_KEYS = ["detail", "non_field_errors"];
-
-// Reads DRF's `detail` message, which may be a string or a list of strings.
-const getDetailMessage = (data: unknown): string | null => {
-  if (!data || typeof data !== "object" || !("detail" in data)) return null;
-
-  const detail = (data as { detail: unknown }).detail;
-
-  if (typeof detail === "string") return detail;
-  if (Array.isArray(detail) && detail.length) return detail.map(String).join(", ");
-
-  return null;
-};
 
 export const handleMutationError = (
   error: unknown,
@@ -83,6 +72,13 @@ export const handleMutationError = (
       toast.error(
         getDetailMessage(data) ?? "You don't have permission to perform this action."
       );
+      return;
+    }
+
+    // Conflicts: the backend explains them, e.g. a delete blocked because the
+    // item is still in use ("This can't be deleted because it's still used by videos.")
+    if (status === 409) {
+      toast.error(getDetailMessage(data) ?? "Something went wrong. Please try again.");
       return;
     }
 

@@ -104,12 +104,20 @@ describe('other responses', ()=>{
         expect(toastMessage()).toBe('Something went wrong. Please try again.');
     });
 
-    // KNOWN BUG (reported, not fixed): the backend turns a delete blocked by PROTECT into
-    // a 409 with a clear detail, but only 403 reads `detail`, so the user sees
-    // "Something went wrong". Remove `.fails` once 409 (and other 4xx) show the detail.
-    it.fails("shows the backend's reason for a 409 conflict", ()=>{
+    // the backend turns a delete blocked by PROTECT into a 409 with a clear detail
+    it("shows the backend's reason for a 409 conflict", ()=>{
         handleMutationError(apiError(409, { detail : "This can't be deleted because it's still used by videos." }));
         expect(toastMessage()).toBe("This can't be deleted because it's still used by videos.");
+    });
+
+    it('reads a 409 detail sent as a list', ()=>{
+        handleMutationError(apiError(409, { detail : ['Already in this category.'] }));
+        expect(toastMessage()).toBe('Already in this category.');
+    });
+
+    it('falls back to a generic message for a 409 without a reason', ()=>{
+        handleMutationError(apiError(409, {}));
+        expect(toastMessage()).toBe('Something went wrong. Please try again.');
     });
 
     it('shows exactly one toast per error', ()=>{
