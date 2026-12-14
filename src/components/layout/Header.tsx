@@ -83,7 +83,7 @@ const Header = ({onMenuClick}:HeaderProps) => {
                         </div>
                         <div className="hidden text-left sm:block">
                             <h3 className="font-semibold text-ink text-sm capitalize">{user?.name}</h3>
-                            <h4 className="text-xs text-gray-500 capitalize">{getRoleLabel(user?.role,user?.is_super_admin)}</h4>
+                            <h4 className="text-xs text-gray-500">{getRoleLabel(user?.role,user?.is_super_admin)}</h4>
                         </div>
                     
                         <ChevronDown
