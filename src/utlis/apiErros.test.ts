@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { AxiosError, AxiosHeaders, type AxiosResponse } from 'axios'
-import { getApiErrorMessage, getErrorCode, getFieldErrors } from './apiErros'
+import { getApiErrorMessage, getDetailMessage, getErrorCode, getFieldErrors } from './apiErros'
 
 // An axios error as the API client would raise it. No status = no response at all.
 const apiError = (status?:number, data?:unknown) => {
@@ -136,11 +136,51 @@ describe('getApiErrorMessage', ()=>{
         expect(getApiErrorMessage(new Error('boom'), 'Could not save.')).toBe('Could not save.');
     });
 
-    // KNOWN BUG (reported, not fixed): DRF sends `ValidationError({'detail': '...'})`
-    // as {"detail": ["..."]}. A list detail isn't read as the message, so the user
-    // sees "detail: ..." instead. Remove `.fails` once getApiErrorMessage reads list details.
-    it.fails('reads a detail sent as a list, like any other detail', ()=>{
+    // DRF sends `ValidationError({'detail': '...'})` as {"detail": ["..."]}
+    it('reads a detail sent as a list, like any other detail', ()=>{
         expect(getApiErrorMessage(apiError(400, { detail : ['This upload is no longer in progress.'] })))
             .toBe('This upload is no longer in progress.');
+    });
+
+    it('never shows "detail:" as if it were a field', ()=>{
+        expect(getApiErrorMessage(apiError(400, { detail : [] }))).toBe('Something went wrong. Please try again.');
+        expect(getApiErrorMessage(apiError(400, { detail : [], title : ['Required.'] }))).toBe('title: Required.');
+    });
+
+    // the upload hooks use this too
+    it('gives the upload hooks the reason a server-side upload step failed', ()=>{
+        expect(getApiErrorMessage(apiError(400, {
+            detail : ['The uploaded file did not match the expected size. Please upload it again.'],
+        }))).toBe('The uploaded file did not match the expected size. Please upload it again.');
+        expect(getApiErrorMessage(apiError(400, { detail : ['x'] }), 'The image could not be uploaded.')).toBe('x');
+        expect(getApiErrorMessage(apiError(), 'The image could not be uploaded.'))
+            .toBe("Couldn't reach Unbox. Check your connection and try again.");
+    });
+});
+
+describe('getDetailMessage', ()=>{
+    it('reads a string detail', ()=>{
+        expect(getDetailMessage({ detail : 'Only admins can publish content.' })).toBe('Only admins can publish content.');
+    });
+
+    it('joins a list detail', ()=>{
+        expect(getDetailMessage({ detail : ['First.'] })).toBe('First.');
+        expect(getDetailMessage({ detail : ['First.', 'Second.'] })).toBe('First., Second.');
+    });
+
+    it('skips items that are not text', ()=>{
+        expect(getDetailMessage({ detail : ['', 3, 'Kept.'] })).toBe('Kept.');
+    });
+
+    it.each([
+        ['no detail', { title : ['Required.'] }],
+        ['an empty list', { detail : [] }],
+        ['a list with no text', { detail : [null, ''] }],
+        ['an object detail', { detail : { reason : 'x' } }],
+        ['null', null],
+        ['a string body', 'Bad Request'],
+        ['undefined', undefined],
+    ])('is null for %s', (_label, data)=>{
+        expect(getDetailMessage(data)).toBeNull();
     });
 });

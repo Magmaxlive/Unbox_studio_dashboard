@@ -3,7 +3,7 @@ import axios from "axios";
 import { useQueryClient } from "@tanstack/react-query";
 import { mediaKeys } from "./queries/media";
 import type { MediaAsset } from "../types/Media";
-import { getApiErrorMessage } from "../utlis/getApiErrorMessage";
+import { getApiErrorMessage } from "../utlis/apiErros";
 import { CompleteImageUpload,requestImageUpload,UploadFileToStorage } from "../api/media";
 
 // Mirrors MEDIA_ALLOWED_IMAGE_TYPES / MEDIA_MAX_IMAGE_BYTES in Django settings.

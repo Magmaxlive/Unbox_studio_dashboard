@@ -11,7 +11,7 @@ import {
 } from '../api/media'
 import { videoKeys } from './queries/videos'
 import { checkVideoFile  } from '../utlis/videoFile'
-import { getApiErrorMessage } from '../utlis/getApiErrorMessage'
+import { getApiErrorMessage } from '../utlis/apiErros'
 
 const PARALLEL_PARTS = 3;
 const MAX_ATTEMPTS = 3;

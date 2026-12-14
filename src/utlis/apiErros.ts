@@ -2,7 +2,23 @@ import axios from "axios";
 
 const GENERIC_ERROR = "Something went wrong. Please try again.";
 
-// One readable message for any API error.
+// The backend's `detail` reason, or null. DRF sends it as a string, or as a list
+// when raised as ValidationError({'detail': '...'}), e.g. {"detail": ["..."]}.
+export const getDetailMessage = (data: unknown): string | null => {
+  if (!data || typeof data !== "object" || !("detail" in data)) return null;
+
+  const detail = (data as { detail: unknown }).detail;
+  if (typeof detail === "string") return detail;
+
+  if (Array.isArray(detail)) {
+    const messages = detail.filter((item): item is string => typeof item === "string" && item !== "");
+    if (messages.length) return messages.join(", ");
+  }
+
+  return null;
+};
+
+// One readable message for any API error (forms, inline messages, upload hooks).
 // Prefers the backend's own `detail` (e.g. "Only admins can publish content.").
 export const getApiErrorMessage = (error: unknown, fallback: string = GENERIC_ERROR): string => {
   if (!axios.isAxiosError(error)) return fallback;
@@ -24,9 +40,8 @@ export const getApiErrorMessage = (error: unknown, fallback: string = GENERIC_ER
   }
 
   // the backend's own explanation, when it gives one
-  if (data && typeof data.detail === "string") {
-    return data.detail;
-  }
+  const detail = getDetailMessage(data);
+  if (detail) return detail;
 
   if (status === 401) {
     return "Your session has expired. Please log in again.";
@@ -39,7 +54,7 @@ export const getApiErrorMessage = (error: unknown, fallback: string = GENERIC_ER
   // validation errors: "field: message" per field
   if (data && typeof data === "object") {
     const message = Object.entries(data)
-      .filter(([field]) => field !== "code")
+      .filter(([field]) => field !== "code" && field !== "detail")
       .map(([field, messages]) => {
         const text = Array.isArray(messages) ? messages.join(", ") : String(messages);
         return field === "non_field_errors" ? text : `${field}: ${text}`;
