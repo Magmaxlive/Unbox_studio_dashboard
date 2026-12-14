@@ -151,7 +151,7 @@ export function useVideoUpload(videoId:string) {
                 phase : 'error',
                 fileName : file.name,
                 error : axios.isAxiosError(error) && error.response
-                    ? getApiErrorMessage(error)
+                    ? getApiErrorMessage(error, undefined, { omitSingleFieldName : true })
                     : (error instanceof Error ? error.message : 'The upload failed. Please try again.'),
             });
             refreshVideo();

@@ -147,6 +147,11 @@ describe('getApiErrorMessage', ()=>{
         expect(getApiErrorMessage(apiError(400, { detail : [], title : ['Required.'] }))).toBe('title: Required.');
     });
 
+    it('names a single field by default (forms need the context)', ()=>{
+        expect(getApiErrorMessage(apiError(400, { email : ['This field is required.'] })))
+            .toBe('email: This field is required.');
+    });
+
     // the upload hooks use this too
     it('gives the upload hooks the reason a server-side upload step failed', ()=>{
         expect(getApiErrorMessage(apiError(400, {
@@ -155,6 +160,48 @@ describe('getApiErrorMessage', ()=>{
         expect(getApiErrorMessage(apiError(400, { detail : ['x'] }), 'The image could not be uploaded.')).toBe('x');
         expect(getApiErrorMessage(apiError(), 'The image could not be uploaded.'))
             .toBe("Couldn't reach Unbox. Check your connection and try again.");
+    });
+});
+
+// what the image and video upload hooks show
+describe('getApiErrorMessage with omitSingleFieldName (upload hooks)', ()=>{
+    const upload = (status?:number, data?:unknown, fallback?:string) =>
+        getApiErrorMessage(apiError(status, data), fallback, { omitSingleFieldName : true });
+
+    it('shows a single field error as just its message', ()=>{
+        expect(upload(400, { mime_type : ['Unsupported image type.'] })).toBe('Unsupported image type.');
+        expect(upload(400, { size : 'Images must be 10 MB or smaller.' })).toBe('Images must be 10 MB or smaller.');
+    });
+
+    it('joins several messages for that one field, still without its name', ()=>{
+        expect(upload(400, { file : ['Too large.', 'Unsupported type.'] })).toBe('Too large., Unsupported type.');
+    });
+
+    it('ignores code and detail when counting fields', ()=>{
+        expect(upload(400, { mime_type : ['Unsupported image type.'], code : 'invalid', detail : [] }))
+            .toBe('Unsupported image type.');
+    });
+
+    it('keeps the field names when several different fields failed', ()=>{
+        expect(upload(400, {
+            mime_type : ['Unsupported image type.'],
+            size : ['Images must be 10 MB or smaller.'],
+        })).toBe('mime_type: Unsupported image type.\nsize: Images must be 10 MB or smaller.');
+    });
+
+    it('leaves a non-field error as it is, alone or with fields', ()=>{
+        expect(upload(400, { non_field_errors : ['Upload limit reached.'] })).toBe('Upload limit reached.');
+        expect(upload(400, { non_field_errors : ['Upload limit reached.'], size : ['Too large.'] }))
+            .toBe('Upload limit reached.\nsize: Too large.');
+    });
+
+    it('still prefers detail, and keeps the other messages and fallbacks', ()=>{
+        expect(upload(400, { detail : ['This upload is no longer in progress.'], mime_type : ['x'] }))
+            .toBe('This upload is no longer in progress.');
+        expect(upload(500, { mime_type : ['x'] })).toBe('Something went wrong on the server. Please try again later.');
+        expect(upload(400, {}, 'The image could not be uploaded. Please try again.'))
+            .toBe('The image could not be uploaded. Please try again.');
+        expect(upload(404)).toBe('Something went wrong. Please try again.');
     });
 });
 

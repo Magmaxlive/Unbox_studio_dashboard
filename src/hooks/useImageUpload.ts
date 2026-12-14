@@ -85,7 +85,7 @@ export function useImageUpload() {
 
             const message = error instanceof StorageUploadError
                 ? 'The upload did not complete. Please check your connection and try again.'
-                : getApiErrorMessage(error, 'The image could not be uploaded. Please try again.');
+                : getApiErrorMessage(error, 'The image could not be uploaded. Please try again.', { omitSingleFieldName : true });
 
             setState({ status : 'error', message });
             return null;

@@ -18,9 +18,20 @@ export const getDetailMessage = (data: unknown): string | null => {
   return null;
 };
 
+interface ApiErrorMessageOptions {
+  // A single field error is shown as just its message ("Unsupported image type."),
+  // for places where the field is obvious, like an uploader. Several fields keep
+  // their names, so each message stays clear.
+  omitSingleFieldName?: boolean;
+}
+
 // One readable message for any API error (forms, inline messages, upload hooks).
 // Prefers the backend's own `detail` (e.g. "Only admins can publish content.").
-export const getApiErrorMessage = (error: unknown, fallback: string = GENERIC_ERROR): string => {
+export const getApiErrorMessage = (
+  error: unknown,
+  fallback: string = GENERIC_ERROR,
+  { omitSingleFieldName = false }: ApiErrorMessageOptions = {},
+): string => {
   if (!axios.isAxiosError(error)) return fallback;
 
   // no response at all: offline, server down, CORS
@@ -53,11 +64,13 @@ export const getApiErrorMessage = (error: unknown, fallback: string = GENERIC_ER
 
   // validation errors: "field: message" per field
   if (data && typeof data === "object") {
-    const message = Object.entries(data)
-      .filter(([field]) => field !== "code" && field !== "detail")
+    const fields = Object.entries(data).filter(([field]) => field !== "code" && field !== "detail");
+    const showNames = !(omitSingleFieldName && fields.length === 1);
+
+    const message = fields
       .map(([field, messages]) => {
         const text = Array.isArray(messages) ? messages.join(", ") : String(messages);
-        return field === "non_field_errors" ? text : `${field}: ${text}`;
+        return field === "non_field_errors" || !showNames ? text : `${field}: ${text}`;
       })
       .join("\n");
     if (message) return message;
