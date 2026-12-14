@@ -8,7 +8,7 @@ import { useNavigate } from 'react-router-dom'
 import { Link } from 'react-router-dom'
 import { useAuth } from '../../../contexts/AuthContext'
 import { resendVerification } from '../../../api/auth'
-import { getApiErrorMessage,getErrorCode,getFieldErrors } from '../../../utlis/apiErros'
+import { getApiErrorMessage,getErrorCode } from '../../../utlis/apiErros'
 import AuthCard , {authButtonClass,authLabelClass,authLinkClass} from '../AuthCard'
 
 

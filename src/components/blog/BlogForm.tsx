@@ -244,6 +244,8 @@ const BlogForm = ({initialBlog,liveBlog}:BlogFormProps) => {
     });
 
     const handleSave = (intent : SaveIntent) => {
+        const nothingToSave = !hasUnSavedChanges && (!isEditing || intent === 'save');
+        if (nothingToSave) return;
         intentRef.current = intent;
         form.handleSubmit();
     }
@@ -452,7 +454,7 @@ const BlogForm = ({initialBlog,liveBlog}:BlogFormProps) => {
                         <button
                             type="button"
                             onClick={()=>handleSave(nextTransition)}
-                            disabled={isSubmitting}
+                            disabled={isSubmitting || (!isEditing && !hasUnSavedChanges)}
                             className={`cursor-pointer rounded-lg px-4 py-2.5 text-sm font-medium text-white transition disabled:cursor-not-allowed disabled:opacity-50 ${
                                 nextTransition === 'publish' ? 'bg-green-600 hover:bg-green-700' : 'bg-gray-900 hover:bg-gray-700'
                             }`}
@@ -464,7 +466,7 @@ const BlogForm = ({initialBlog,liveBlog}:BlogFormProps) => {
                     <button
                         type="button"
                         onClick={()=>handleSave('save')}
-                        disabled={isSubmitting}
+                        disabled={isSubmitting || !hasUnSavedChanges}
                         className="cursor-pointer rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-medium text-white transition hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50"
                     >
                         {isSubmitting && !nextTransition ? 'Saving...' : saveLabel}

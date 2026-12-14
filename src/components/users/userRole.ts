@@ -7,7 +7,7 @@ interface UserRoleConfig{
 
 export const USER_ROLE_CONFIG : Record<UserRole,UserRoleConfig> = {
     admin : {
-        label : 'Content Admin',
+        label : 'Content admin',
         className : 'bg-green-50 text-green-700'
     },
     contributor : {
@@ -17,7 +17,7 @@ export const USER_ROLE_CONFIG : Record<UserRole,UserRoleConfig> = {
 }
 
 export function getRoleLabel (role : string | undefined, isSuperAdmin = false) : string {
-    if (role === 'admin') return isSuperAdmin ? 'Super Admin' : 'Content Admin';
+    if (role === 'admin') return isSuperAdmin ? 'Super admin' : 'Content admin';
     if (role === 'contributor') return 'Contributor';
     return '';
 }

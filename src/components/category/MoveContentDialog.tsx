@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { toast } from 'sonner'
 import Modal from '../ui/Modal'
 import type { Category } from '../../types/Category'
@@ -20,13 +20,15 @@ const MoveContentDialog = ({ category, onClose }:MoveContentDialogProps) => {
     const [targetId,setTargetId] = useState('');
     const [deactivate,setDeactivate] = useState(true);
 
-    // fresh state each time the dialog opens for a category
-    useEffect(()=>{
+    // fresh state each time the dialog opens for a category (adjusted during render)
+    const [shownCategory,setShownCategory] = useState(category);
+    if (category !== shownCategory) {
+        setShownCategory(category);
         if (category) {
             setTargetId('');
             setDeactivate(true);
         }
-    },[category])
+    }
 
     if (!category) return null;
 

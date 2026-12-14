@@ -7,7 +7,7 @@ import { getApiErrorMessage } from "../../../utlis/apiErros"
 
 type State = 'verifying' | 'done' | 'failed';
 
-const verifyEmailPage = () => {
+const VerifyEmailPage = () => {
     const [searchParams] = useSearchParams();
     const [state,setState] = useState<State>('verifying');
     const [message,setMessage] = useState('');
@@ -94,4 +94,4 @@ const verifyEmailPage = () => {
   )
 }
 
-export default verifyEmailPage
+export default VerifyEmailPage

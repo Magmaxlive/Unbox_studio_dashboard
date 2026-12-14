@@ -61,7 +61,7 @@ const CategoryForm = ({apiFieldErrors,isOpen,onClose,category,onSubmit,isSubmitt
                 } : defaultValues
             );
         }
-    },[isOpen,category])
+    },[isOpen,category,form])
   return (
     <Modal isOpen={isOpen} onClose={onClose} title={isEditing ? 'Edit Category' : 'Create Category'} description={isEditing ? 'Update the category details' : 'Add a new content category'} >
         <form className='space-y-5' onSubmit={(e)=>{e.preventDefault();form.handleSubmit();}}>

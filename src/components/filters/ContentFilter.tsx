@@ -26,6 +26,7 @@ interface ContentFiltersProps {
     onDateFromChange : (value:string) => void;
     onDateToChange : (value:string) => void;
     onClear : () => void;
+    tourTarget? : string;          // data-tour name for the feature tour
 }
 
 // one height and border style for every control
@@ -49,6 +50,7 @@ const ContentFilters = ({
     onDateFromChange,
     onDateToChange,
     onClear,
+    tourTarget,
 }:ContentFiltersProps) => {
     const today = todayInputValue();
     const { data:categories = [], isLoading:categoriesLoading, isError:categoriesError } = useCategoryOptions();
@@ -68,7 +70,7 @@ const ContentFilters = ({
 
   return (
     // one row that wraps onto more lines when space runs out
-    <div className="flex flex-wrap items-center gap-3 rounded-xl border border-gray-200 bg-white p-4 shadow-sm">
+    <div data-tour={tourTarget} className="flex flex-wrap items-center gap-3 rounded-xl border border-gray-200 bg-white p-4 shadow-sm">
         {/* search: grows to fill spare space, never narrower than 16rem */}
         <div className="relative w-full sm:w-auto sm:min-w-64 sm:flex-1">
             <Search size={16} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />

@@ -12,6 +12,7 @@ export type VideoFileStatus = 'pending' | 'uploading' | 'processing' | 'ready' |
 
 // the uploaded file'sstate and playable URLs (uploads only)
 export interface VideoMedia {
+    id : string;               // the stored file; changes when a replacement upload finishes
     status : VideoFileStatus;
     failure_reason : string;
     duration : string | null;

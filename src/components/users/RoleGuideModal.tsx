@@ -38,7 +38,7 @@ const RolesGuideModal = ({ isOpen, onClose }:RolesGuideModalProps) => {
                 {[
                     { role : 'contributor' as const, superAdmin : false, text : 'Creates and submits their own blogs and videos. Joins by signing up (and being approved) or by invitation.' },
                     { role : 'admin' as const, superAdmin : false, text : 'Reviews, publishes, rejects, archives and edits any content. Manages categories.' },
-                    { role : 'admin' as const, superAdmin : true, text : 'Everything a content admin can do, plus Invites, deactivates and reactivates contributors. and daily summary email, and full access to Django admin.' },
+                    { role : 'admin' as const, superAdmin : true, text : 'Everything a Content admin can do, plus Invites, deactivates and reactivates contributors. and daily summary email, and full access to Django admin.' },
                 ].map((item)=>(
                     <div key={`${item.role}-${item.superAdmin}`} className="flex items-start gap-4 border-b border-gray-100 p-4 last:border-0">
                         <div className="w-28 shrink-0 pt-0.5">
@@ -53,16 +53,16 @@ const RolesGuideModal = ({ isOpen, onClose }:RolesGuideModalProps) => {
             <div className="space-y-2">
                 <h3 className={sectionTitle}>Why admin roles are changed in Django admin</h3>
                 <p className="text-sm leading-6 text-gray-600">
-                    Admin roles give wide access, so they're kept out of the dashboard on purpose: a content
-                    admin's account can never promote itself or create new super admins. That's also why
-                    super admin accounts can't be deactivated or deleted from this page.
+                    Admin roles give wide access, so they're kept out of the dashboard on purpose: a Content
+                    admin's account can never promote itself or create new Super admins. That's also why
+                    Super admin accounts can't be deactivated or deleted from this page.
                 </p>
             </div>
 
             {isSuperAdmin ? (
                 <>
                     <div className="space-y-2">
-                        <h3 className={sectionTitle}>Make someone a super admin</h3>
+                        <h3 className={sectionTitle}>Make someone a Super admin</h3>
                         <ol className={stepClass}>
                             <li>
                                 Open Django admin and sign in with <strong>your usual Unbox email and password</strong>.
@@ -77,23 +77,26 @@ const RolesGuideModal = ({ isOpen, onClose }:RolesGuideModalProps) => {
                     </div>
 
                     <div className="space-y-2">
-                        <h3 className={sectionTitle}>Make someone a content admin</h3>
+                        <h3 className={sectionTitle}>Make someone a Content admin</h3>
                         <ol className={stepClass}>
                             <li>In Django admin, open their account.</li>
-                            <li>leave <strong>Staff status</strong> and <strong>Superuser status</strong> unticked.</li>
+                            <li>leave <strong>Superuser status</strong> unticked and <strong>Save</strong>. Everything else will set automatically.</li>
                         </ol>
                     </div>
 
                     <div className="space-y-2">
                         <h3 className={sectionTitle}>Remove admin rights</h3>
-                        <p className="text-sm leading-6 text-gray-600">
-                            Untick <strong>Superuser status</strong> and <strong>Staff status</strong> to make a super admin a
-                            content admin. Also set <strong>Role</strong> to Contributor to remove admin access completely.
-                        </p>
+
+                        <ol className={stepClass}>
+                            <li>Untick <strong>Superuser status</strong> to make a Super admin a
+                            Content admin.</li>
+                            <li>Also set <strong>Role</strong> to Contributor to remove admin access completely.</li>
+                        </ol>
+                        
                     </div>
 
                     <div className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-800">
-                        Keep at least two super admins, and never remove the last one. If nobody can sign in
+                        Keep at least two Super admins, and never remove the last one. If nobody can sign in
                         to Django admin, a developer can create one on the server with
                         <code className="mx-1 rounded bg-amber-100 px-1">python manage.py createsuperuser</code>.
                     </div>
@@ -114,8 +117,8 @@ const RolesGuideModal = ({ isOpen, onClose }:RolesGuideModalProps) => {
                 </>
             ) : (
                 <div className="rounded-lg border border-gray-200 bg-gray-50 p-3 text-sm text-gray-700">
-                    To make someone a content admin or super admin, or to remove admin rights,
-                    ask a super admin. Only they can sign in to Django admin.
+                    To make someone a Content admin or Super admin, or to remove admin rights,
+                    ask a Super admin. Only they can sign in to Django admin.
                 </div>
             )}
         </div>

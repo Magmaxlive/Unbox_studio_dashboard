@@ -12,7 +12,7 @@ const KIND_STYLE : Record<NotificationKind,{ icon : typeof CheckCircle; classNam
     new_application : { icon : UserPlus, className : 'bg-amber-50 text-amber-600' },
 };
 
-export const timeAgo = (iso:string) => {
+const timeAgo = (iso:string) => {
     const text = formatWaiting(iso);
     return text === 'just now' ? text : `${text} ago`;
 }

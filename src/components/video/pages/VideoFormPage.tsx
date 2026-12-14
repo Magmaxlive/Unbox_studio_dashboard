@@ -1,4 +1,4 @@
-import { useRef, type ReactNode } from "react"
+import { useState, type ReactNode } from "react"
 import { Link, useLocation, useParams } from "react-router-dom"
 import { ArrowLeft, Info } from "lucide-react"
 import axios from "axios"
@@ -39,11 +39,8 @@ const VideoEditLoader = ({id}:{id:string}) => {
     const {data, isLoading, isError, error, refetch} = useVideo(id);
 
     // the form starts from the version loaded first; later updates arrive as liveVideo
-    const loadedRef = useRef<Video | null>(null);
-    if (data && !loadedRef.current) {
-        loadedRef.current = data;
-    }
-    const loaded = loadedRef.current;
+    const [loaded,setLoaded] = useState<Video | null>(data ?? null);
+    if (data && !loaded) setLoaded(data);
 
     if (!loaded) {
         if (isLoading) return <PageMessage title="Loading video ..." />

@@ -1,5 +1,5 @@
 import { keepPreviousData,useMutation,useQueryClient,useQuery } from "@tanstack/react-query";
-import { getMediaAssets,retriveMediaAsset,CompleteImageUpload,requestImageUpload, updateMediaAsset } from "../../api/media";
+import { getMediaAssets,retriveMediaAsset, updateMediaAsset } from "../../api/media";
 import type { MediaFilter } from "../../types/Media";
 
 export const mediaKeys = {

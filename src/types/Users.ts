@@ -29,6 +29,7 @@ export interface User{
     blog_count : number ;
     video_count : number ;
     upload_count : number;
+    tour_version_seen? : number;
 }
 
 

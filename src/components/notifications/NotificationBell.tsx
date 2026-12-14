@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { Bell } from 'lucide-react'
+import { TOUR_TARGETS } from '../tour/tourSteps'
 import NotificationItem from './NotificationItem'
 import {
     useMarkAllNotificationRead,
@@ -53,6 +54,7 @@ const NotificationBell = () => {
             onClick={()=>setIsOpen((open)=>!open)}
             aria-label={unread ? `Notifications, ${unread} unread` : 'Notifications'}
             aria-expanded={isOpen}
+            data-tour={TOUR_TARGETS.notificationsBell}
             className="relative cursor-pointer rounded-full p-3 text-gray-800 transition hover:bg-gray-200"
         >
             <Bell size={20} />

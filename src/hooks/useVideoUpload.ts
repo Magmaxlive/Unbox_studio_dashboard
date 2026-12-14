@@ -11,7 +11,7 @@ import {
 } from '../api/media'
 import { videoKeys } from './queries/videos'
 import { checkVideoFile  } from '../utlis/videoFile'
-import { getApiErrorMessage } from '../utlis/getApiErrorMessage'
+import { getApiErrorMessage } from '../utlis/apiErros'
 
 const PARALLEL_PARTS = 3;
 const MAX_ATTEMPTS = 3;
@@ -56,7 +56,7 @@ export function useVideoUpload(videoId:string) {
 
         // 1. browser-side checks: instant feedback
         const check = await checkVideoFile(file);
-        if (!check.ok) {
+        if (check.ok === false) {
             setState({ ...IDLE, phase : 'error', fileName : file.name, error : check.error });
             return;
         }
@@ -151,7 +151,7 @@ export function useVideoUpload(videoId:string) {
                 phase : 'error',
                 fileName : file.name,
                 error : axios.isAxiosError(error) && error.response
-                    ? getApiErrorMessage(error)
+                    ? getApiErrorMessage(error, undefined, { omitSingleFieldName : true })
                     : (error instanceof Error ? error.message : 'The upload failed. Please try again.'),
             });
             refreshVideo();
