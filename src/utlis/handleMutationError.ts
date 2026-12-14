@@ -83,7 +83,8 @@ export const handleMutationError = (
     }
 
     if (status === 404) {
-      toast.error("The requested resource could not be found.");
+      // the MutationCache (lib/queryClient) refreshes the lists on a 404
+      toast.error("This item no longer exists. The list has been refreshed.");
       return;
     }
 

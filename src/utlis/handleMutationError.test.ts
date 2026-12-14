@@ -83,7 +83,7 @@ describe('400: validation and business-rule errors', ()=>{
 describe('other responses', ()=>{
     it.each([
         [401, 'Your session has expired. Please log in again.'],
-        [404, 'The requested resource could not be found.'],
+        [404, 'This item no longer exists. The list has been refreshed.'],
         [500, 'Server error. Please try again later.'],
         [502, 'Server error. Please try again later.'],
     ])('%i', (status, message)=>{
