@@ -18,6 +18,7 @@ import { toast } from 'sonner'
 import { useBlog } from '../../../hooks/queries/blogs'
 import { useVideo } from '../../../hooks/queries/videos'
 import TableScroll from '../../ui/TableScroll'
+import { TOUR_TARGETS } from '../../tour/tourSteps'
 
 
 const OVERDUE_DAYS = 3;
@@ -76,10 +77,13 @@ const ReviewPage = () => {
         // eslint-disable-next-line react-hooks/exhaustive-deps
     },[debouncedSearch])
 
-    useEffect(()=>{
+    // the URL changed (back/forward, Clear filters): show its search in the box.
+    // Adjusted during render rather than in an effect.
+    const [syncedSearch,setSyncedSearch] = useState(urlSearch);
+    if (urlSearch !== syncedSearch) {
+        setSyncedSearch(urlSearch);
         if (urlSearch !== searchInput.trim()) setSearchInput(urlSearch);
-        // eslint-disable-next-line react-hooks/exhaustive-deps
-    },[urlSearch])
+    }
 
     const queue = useReviewQueue({ type, search : urlSearch, categorySlug, page });
     const pageGone = page > 1 && queue.isError && isAxiosError(queue.error) && queue.error?.response?.status === 404;
@@ -102,11 +106,18 @@ const ReviewPage = () => {
     const linkedBlog = useBlog(viewKind === 'blog' ? viewId : '');
     const linkedVideo = useVideo(viewKind === 'video' ? viewId : undefined);
 
-    useEffect(()=>{
+    // open it once it loads (and again if the link changes), during render.
+    // Starts empty so an item already in the cache opens on the first render.
+    const [linkedShown,setLinkedShown] = useState<{ blog? : Blog, video? : Video, viewParam : string } | null>(null);
+    if (
+        linkedShown?.blog !== linkedBlog.data
+        || linkedShown?.video !== linkedVideo.data
+        || linkedShown?.viewParam !== viewParam
+    ) {
+        setLinkedShown({ blog : linkedBlog.data, video : linkedVideo.data, viewParam });
         if (viewKind === 'blog' && linkedBlog.data?.id === viewId) setBlogToView(linkedBlog.data);
         if (viewKind === 'video' && linkedVideo.data?.id === viewId) setVideoToView(linkedVideo.data);
-        // eslint-disable-next-line react-hooks/exhaustive-deps
-    },[linkedBlog.data, linkedVideo.data, viewKind, viewId])
+    }
 
     useEffect(()=>{
         const failed = (viewKind === 'blog' && linkedBlog.isError) || (viewKind === 'video' && linkedVideo.isError);
@@ -259,7 +270,7 @@ const ReviewPage = () => {
         </div>
 
         {/* type tabs with counts */}
-        <div className="flex flex-wrap gap-2" role="tablist" aria-label="Content type">
+        <div data-tour={TOUR_TARGETS.reviewTabs} className="flex flex-wrap gap-2" role="tablist" aria-label="Content type">
             {TYPES.map((tab)=>{
                 const selected = tab === type;
                 return (
@@ -319,7 +330,10 @@ const ReviewPage = () => {
             )}
         </div>
 
-        {renderContent()}
+        {/* wrapper: the tour points here whether it holds the queue, an empty state or a loading message */}
+        <div data-tour={TOUR_TARGETS.reviewQueue}>
+            {renderContent()}
+        </div>
 
         { !queue.isError && (
             <Pagination

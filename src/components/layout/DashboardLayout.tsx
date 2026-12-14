@@ -2,10 +2,13 @@ import { useState } from 'react'
 import Sidebar from './Sidebar'
 import Header from './Header'
 import { Outlet } from 'react-router-dom'
+import { TourProvider } from '../../contexts/TourContext'
 
 const DashboardLayout = () => {
     const [sidebarOpen,setSidebarOpen] = useState(false)
   return (
+    // the mobile drawer would cover the parts the tour points at
+    <TourProvider onStart={()=>setSidebarOpen(false)}>
     <div className='flex min-h-screen bg-[#F7F7FA]'>
         <Sidebar isOpen={sidebarOpen} onClose={()=>setSidebarOpen(false)} />
 
@@ -18,6 +21,7 @@ const DashboardLayout = () => {
         </div>
       
     </div>
+    </TourProvider>
   )
 }
 

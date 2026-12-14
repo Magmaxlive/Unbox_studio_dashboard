@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 
 interface ConfirmDialogProps{
   isOpen : boolean;
@@ -39,10 +39,12 @@ const ConfirmDialog = ({
 }:ConfirmDialogProps) => {
   const [typed,setTyped] = useState('');
 
-  // start empty each time it opens
-  useEffect(()=>{
+  // start empty each time it opens (adjusted during render, not in an effect)
+  const [wasOpen,setWasOpen] = useState(isOpen);
+  if (isOpen !== wasOpen) {
+    setWasOpen(isOpen);
     if (isOpen) setTyped('');
-  },[isOpen])
+  }
 
   if (!isOpen) return null;
 

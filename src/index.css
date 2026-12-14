@@ -155,3 +155,112 @@ input[type="search"]::-webkit-search-decoration {
   -webkit-appearance: none;
   appearance: none;
 } */
+
+
+/* ── app tour ── */
+/* driver.js popovers, scoped with popoverClass: 'unbox-tour' (see TourContext) */
+.driver-popover.unbox-tour {
+    box-sizing: border-box;
+    min-width: 260px;
+    /* stays on screen on phones */
+    max-width: min(340px, calc(100vw - 24px));
+    padding: 20px;
+    border: 1px solid #e5e7eb;
+    border-radius: 12px;
+    background: #fff;
+    color: #111827;
+    font-family: inherit;
+    box-shadow: 0 10px 25px -5px rgba(17, 24, 39, 0.12), 0 4px 8px -4px rgba(17, 24, 39, 0.08);
+}
+
+/* "3 of 9": moved above the title in onPopoverRender */
+.unbox-tour .driver-popover-progress-text {
+    display: block;
+    margin-bottom: 4px;
+    font-size: 12px;
+    font-weight: 500;
+    color: #6b7280;
+}
+.unbox-tour .driver-popover-title {
+    padding-right: 24px;            /* room for the ✕ */
+    font-size: 16px;
+    font-weight: 600;
+    line-height: 1.4;
+    color: #111827;
+}
+.unbox-tour .driver-popover-description {
+    font-size: 14px;
+    line-height: 1.55;
+    color: #4b5563;
+}
+.unbox-tour .driver-popover-title:not([style*=none]) + .driver-popover-description {
+    margin-top: 6px;
+}
+
+/* footer: Skip on the left, Back / Next on the right */
+.unbox-tour .driver-popover-footer {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-top: 18px;
+}
+.unbox-tour .driver-popover-navigation-btns {
+    display: flex;
+    gap: 8px;
+    margin-left: auto;
+}
+.unbox-tour .driver-popover-navigation-btns button + button {
+    margin-inline-start: 0;
+}
+
+/* every button is solid with white text */
+.unbox-tour .driver-popover-footer button {
+    box-sizing: border-box;
+    padding: 8px 14px;
+    border: none;
+    border-radius: 8px;
+    font-family: inherit;
+    font-size: 13px;
+    font-weight: 500;
+    line-height: 1.2;
+    color: #fff;
+    text-shadow: none;
+    background: #111827;
+    cursor: pointer;
+    transition: background-color 0.15s;
+}
+.unbox-tour .driver-popover-footer button:hover {
+    background: #374151;
+}
+.unbox-tour .driver-popover-footer button:focus-visible {
+    outline: 2px solid #111827;
+    outline-offset: 2px;
+}
+.unbox-tour .driver-popover-footer .driver-popover-prev-btn,
+.unbox-tour .driver-popover-footer .unbox-tour-skip {
+    background: #6b7280;
+}
+.unbox-tour .driver-popover-footer .driver-popover-prev-btn:hover,
+.unbox-tour .driver-popover-footer .unbox-tour-skip:hover {
+    background: #4b5563;
+}
+.unbox-tour .driver-popover-footer .driver-popover-btn-disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+}
+
+.unbox-tour .driver-popover-close-btn {
+    top: 8px;
+    right: 8px;
+    color: #9ca3af;
+}
+.unbox-tour .driver-popover-close-btn:hover,
+.unbox-tour .driver-popover-close-btn:focus-visible {
+    color: #111827;
+}
+
+/* moving to another step (maybe another page): no double clicks */
+.unbox-tour-busy .driver-popover.unbox-tour {
+    opacity: 0.7;
+    pointer-events: none;
+}

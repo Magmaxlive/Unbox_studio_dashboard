@@ -1,12 +1,13 @@
 import { useState,useEffect,useRef } from 'react'
 import { useAuth } from '../../contexts/AuthContext'
-import { ChevronDown,Settings,Menu } from 'lucide-react'
+import { ChevronDown,Settings,Menu,Compass } from 'lucide-react'
 import LogoutButton from '../ui/LogoutButton'
 import { Link } from 'react-router-dom'
 import ConfirmDialog from '../ui/ConfirmDialog'
 import { useNavigate } from 'react-router-dom'
 import NotificationBell from '../notifications/NotificationBell'
 import { getRoleLabel } from '../users/userRole'
+import { useTour } from '../../contexts/TourContext'
 
 interface HeaderProps{
     onMenuClick: ()=> void
@@ -18,6 +19,7 @@ const Header = ({onMenuClick}:HeaderProps) => {
     const [isLogoutOpen,setIsLogoutOpen] = useState(false);
     const [isLogginOut,setIsLogginOut] = useState(false);
     const { logout } = useAuth();
+    const { startTour } = useTour();
     const navigate = useNavigate();
     const profileRef = useRef<HTMLDivElement>(null);
 
@@ -101,6 +103,14 @@ const Header = ({onMenuClick}:HeaderProps) => {
                         <Link to='/settings' className='font-semibold cursor-pointer capitalize w-full flex items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium text-gray-500 transition hover:bg-white hover:text-blue-600'>
                             <Settings size={20}/> Settings
                         </Link> 
+
+                        <button
+                            type='button'
+                            onClick={()=>{ setProfileOpen(false); startTour(); }}
+                            className='cursor-pointer w-full flex items-center gap-2 rounded-lg px-3 py-2 text-sm font-semibold text-gray-500 transition hover:bg-white hover:text-blue-600'
+                        >
+                            <Compass size={20}/> Take the tour
+                        </button>
                         
                         <LogoutButton action={()=>setIsLogoutOpen(true)}/>
                     </div>

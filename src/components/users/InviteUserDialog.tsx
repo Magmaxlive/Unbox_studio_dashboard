@@ -1,4 +1,4 @@
-import React, { useEffect,useState } from "react"
+import React, { useState } from "react"
 import { toast } from "sonner"
 import Modal from "../ui/Modal"
 import { useInviteUser } from "../../hooks/queries/users"
@@ -21,9 +21,12 @@ const InviteUserDialog = ({ isOpen,onclose }:InviteUserDialogProps) => {
     const [role,setRole] = useState<UserRole>('contributor');
     const [errors,setErrors] = useState<Record<string,string>>({});
 
-    useEffect(()=>{
+    // start empty each time it opens (adjusted during render, not in an effect)
+    const [wasOpen,setWasOpen] = useState(isOpen);
+    if (isOpen !== wasOpen) {
+        setWasOpen(isOpen);
         if (isOpen) { setName(''); setEmail(''); setErrors({}); }
-    },[isOpen]);
+    }
 
     const handleClose = () => { if (!mutation.isPending) onclose(); }
 

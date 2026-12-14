@@ -1,9 +1,11 @@
-import React, { useEffect,useState } from "react"
+import React, { useState } from "react"
 import { toast } from "sonner"
 import { useAuth } from "../../../contexts/AuthContext"
 import { changePassword,updateProfile,requestEmailChange } from "../../../api/auth"
 import { getApiErrorMessage,getFieldErrors } from "../../../utlis/apiErros"
 import { getRoleLabel } from "../../users/userRole"
+import { TOUR_TARGETS } from '../../tour/tourSteps'
+import { useTour } from '../../../contexts/TourContext'
 
 // const cardClass = "rounded-xl border border-gray-200 bg-white p-5 shadow-sm sm:p-6"
 const labelClass = "mb-1.5 block text-sm font-medium text-gray-700"
@@ -17,7 +19,12 @@ const Profilecard = () => {
     const [error,setError] = useState('');
     const [isSaving,setIsSaving] = useState(false);
 
-    useEffect(()=>{ setName(user?.name ?? ''); },[user?.name]);
+    // follow the saved name when it changes (adjusted during render, not in an effect)
+    const [savedName,setSavedName] = useState(user?.name);
+    if (user?.name !== savedName) {
+        setSavedName(user?.name);
+        setName(user?.name ?? '');
+    }
 
     const unchanged = name.trim() === (user?.name ?? '');
 
@@ -214,10 +221,10 @@ const PasswordCard = () => {
 
 // a settings section: heading on the left on wide screens, card on the right
 // heading on the left on wide screens, card on the right; stacked on phones
-const SettingsSection = ({ title, description, children }:{
-    title : string; description : string; children : React.ReactNode;
+const SettingsSection = ({ title, description, children, tourTarget }:{
+    title : string; description : string; children : React.ReactNode; tourTarget? : string;
 }) => (
-    <div className="grid gap-4 border-b border-gray-200 pb-8 last:border-0 lg:grid-cols-[260px_minmax(0,1fr)] lg:gap-10">
+    <div data-tour={tourTarget} className="grid gap-4 border-b border-gray-200 pb-8 last:border-0 lg:grid-cols-[260px_minmax(0,1fr)] lg:gap-10">
         <div>
             <h2 className="text-base font-semibold text-gray-900">{title}</h2>
             <p className="mt-1 text-sm text-gray-500">{description}</p>
@@ -307,6 +314,19 @@ const NotificationsCard = () => {
     )
 }
 
+// replays the feature tour (it also starts by itself on a first visit)
+const TourCard = () => {
+    const { startTour } = useTour();
+    return (
+        <div className="flex flex-wrap items-center justify-between gap-4">
+            <p className="text-sm text-gray-600">A short walk through the dashboard, page by page.</p>
+            <button type="button" onClick={startTour} className={buttonClass}>
+                Take the tour
+            </button>
+        </div>
+    )
+}
+
 const SettingsPage = () => (
     <div className="flex max-w-5xl flex-col gap-8">
         <h1 className="text-2xl font-bold sm:text-3xl">Settings</h1>
@@ -320,8 +340,12 @@ const SettingsPage = () => (
             <PasswordCard />
         </SettingsSection>
 
-        <SettingsSection title="Notifications" description="Choose how Unbox tells you about your content.">
+        <SettingsSection title="Notifications" description="Choose how Unbox tells you about your content." tourTarget={TOUR_TARGETS.settingsNotifications}>
             <NotificationsCard />
+        </SettingsSection>
+
+        <SettingsSection title="Feature tour" description="New to Unbox, or want a refresher?">
+            <TourCard />
         </SettingsSection>
     </div>
 )

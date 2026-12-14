@@ -12,6 +12,7 @@ import { formatWaiting } from '../../utlis/formatWaiting'
 import { REVIEW_PATH } from '../../constants/routes'
 import type { AttentionItem } from '../../types/Dashboard'
 import type { AppNotification } from '../../types/Notifications'
+import { TOUR_TARGETS } from '../tour/tourSteps'
 
 const ago = (iso:string) => { const t = formatWaiting(iso); return t === 'just now' ? t : `${t} ago`; };
 
@@ -120,7 +121,7 @@ const DashboardPage = () => {
         </div>
 
         {/* stat cards */}
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-5">
+        <div data-tour={TOUR_TARGETS.dashboardStats} className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-5">
             {stats.map((item)=>{
                 const Icon = item.icon;
                 return (
@@ -139,7 +140,7 @@ const DashboardPage = () => {
 
         {/* admins: what's waiting */}
         {isAdmin && summary?.review && (
-            <div className={`grid grid-cols-1 gap-5 ${summary.applications ? 'lg:grid-cols-2' : ''}`}>
+            <div data-tour={TOUR_TARGETS.dashboardReview} className={`grid grid-cols-1 gap-5 ${summary.applications ? 'lg:grid-cols-2' : ''}`}>
                 <SectionCard
                     title="waiting for review"
                     subtitle={summary.review.count

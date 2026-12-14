@@ -1,7 +1,6 @@
 import api from "./axios";
 import type { Paginated,Video,VideoFilter,VideoPayload,VideoTransition } from "../types/Videos";
 import type { BlogBulkAction,BulkResult } from "../types/Blogs";
-import { ca } from "zod/v4/locales";
 
 
 export async function getVideos(filters:VideoFilter = {}) : Promise<Paginated<Video>> {

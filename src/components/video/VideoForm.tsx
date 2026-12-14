@@ -20,6 +20,7 @@ import VideoPlayer from "./VideoPlayer"
 import { getAvailableTransitions } from "./videoPermissions"
 import VideoUploader from "./videoUploader"
 import { checkVideoFile } from "../../utlis/videoFile"
+import { TOUR_TARGETS } from '../tour/tourSteps'
 
 type SaveIntent = 'save' | 'submit' | 'publish'
 
@@ -120,9 +121,9 @@ const VideoForm = ({initialVideo, liveVideo}:VideoFormProps) => {
     const [pendingFileName,setPendingFileName] = useState('');
 
     // a file handed over from /videos/new: read once, then cleared from history
-    const handedOverFile = useRef<File | null>(
-        (location.state as {pendingUpload? : File} | null)?.pendingUpload ?? null
-    ).current;
+    const [handedOverFile] = useState<File | null>(
+        ()=>(location.state as {pendingUpload? : File} | null)?.pendingUpload ?? null
+    );
 
     const [isUploading,setIsUploading] = useState(false);
     const handleUploadBusyChange = useCallback((busy:boolean)=>setIsUploading(busy),[])
@@ -316,7 +317,7 @@ const VideoForm = ({initialVideo, liveVideo}:VideoFormProps) => {
     const handlePickNewFile = async (file:File | undefined) => {
         if (!file) return;
         const check = await checkVideoFile(file);
-        if (!check.ok) {
+        if (check.ok === false) {
             setFieldErrors((current)=>({ ...current, media : check.error }));
             return;
         }
@@ -446,7 +447,7 @@ const VideoForm = ({initialVideo, liveVideo}:VideoFormProps) => {
                 </form.Field>
 
                 {/* the video: link or file */}
-                <div className="border-t border-gray-100 pt-5">
+                <div data-tour={TOUR_TARGETS.videoMedia} className="border-t border-gray-100 pt-5">
                     {sourceType === 'embed' ? (
                         <form.Field name="source_url">
                             {(field)=>(
@@ -528,7 +529,7 @@ const VideoForm = ({initialVideo, liveVideo}:VideoFormProps) => {
                 {/* type: chosen once */}
                 <form.Field name="source_type">
                     {(field)=>(
-                        <div>
+                        <div data-tour={TOUR_TARGETS.videoType}>
                             <span className={labelClass}>Type</span>
                             {isEditing ? (
                                 <p className="flex items-center gap-2 rounded-lg bg-gray-50 px-3 py-2.5 text-sm text-gray-700">
@@ -567,7 +568,7 @@ const VideoForm = ({initialVideo, liveVideo}:VideoFormProps) => {
 
                 <form.Field name="thumbnail">
                     {(field)=>(
-                        <div>
+                        <div data-tour={TOUR_TARGETS.videoThumbnail}>
                             <CoverImageField
                                 label="Thumbnail"
                                 altInputId="thumbnail-alt"
@@ -589,7 +590,7 @@ const VideoForm = ({initialVideo, liveVideo}:VideoFormProps) => {
 
                 <form.Field name="category">
                     {(field)=>(
-                        <div>
+                        <div data-tour={TOUR_TARGETS.videoCategory}>
                             <label htmlFor="category" className={labelClass}>Category</label>
                             <select
                                 id="category"
@@ -620,7 +621,7 @@ const VideoForm = ({initialVideo, liveVideo}:VideoFormProps) => {
                 </form.Field>
 
                 {/* actions */}
-                <div className="flex flex-col gap-2 border-t border-gray-100 pt-4">
+                <div data-tour={TOUR_TARGETS.videoActions} className="flex flex-col gap-2 border-t border-gray-100 pt-4">
                     {showNextAction && nextTransition && (
                         <button
                             type="button"

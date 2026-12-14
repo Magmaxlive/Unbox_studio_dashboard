@@ -1,4 +1,4 @@
-import { useRef, type ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { Link,useParams,useLocation } from "react-router-dom";
 import { ArrowLeft,Info } from "lucide-react";
 import axios from "axios";
@@ -38,11 +38,8 @@ const BlogEditLoader = ({id}:{id:string})=>{
     const {user} = useAuth();
     const {data,isLoading,isError,error,refetch} = useBlog(id)
 
-    const loadedRef = useRef<Blog | null>(null);
-    if(data && !loadedRef.current){
-        loadedRef.current = data;
-    }
-    const loaded = loadedRef.current
+    const [loaded,setLoaded] = useState<Blog | null>(data ?? null);
+    if (data && !loaded) setLoaded(data);
 
     if (!loaded){
         if (isLoading){

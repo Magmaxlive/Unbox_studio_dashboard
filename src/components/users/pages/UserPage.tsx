@@ -15,6 +15,7 @@ import UserFilters from '../UserFilters'
 import { handleMutationError } from '../../../utlis/handleMutationError'
 import { HelpCircle, UserPlus } from 'lucide-react'
 import RolesGuideModal from '../RoleGuideModal'
+import { TOUR_TARGETS } from '../../tour/tourSteps'
 
 const PAGE_SIZE = 12;
 // const USER_ROLES : UserRole[] = ['admin','contributor'];
@@ -71,12 +72,17 @@ const UserPage = () => {
         if (debouncedSearch !== urlsearch){
             updateParams({search : debouncedSearch || null},{replace:true});
         }
+        // only when the typed search settles: the URL changing (back/forward) mustn't write it back
+        // eslint-disable-next-line react-hooks/exhaustive-deps
     },[debouncedSearch])
 
-    useEffect(()=>{
+    // the URL changed (back/forward, Clear filters): show its search in the box.
+    // Adjusted during render rather than in an effect.
+    const [syncedSearch,setSyncedSearch] = useState(urlsearch);
+    if (urlsearch !== syncedSearch) {
+        setSyncedSearch(urlsearch);
         if (urlsearch !== searchInput.trim()) setSearchInput(urlsearch);
-        
-    },[urlsearch])
+    }
 
     const filters : UserFilter = { page:currentPage, status : tab };
     if (urlsearch) filters.search = urlsearch;
@@ -96,6 +102,8 @@ const UserPage = () => {
     const pageGone = currentPage > 1 && isError && isAxiosError(error) && error.response?.status === 404;
     useEffect(()=>{
         if (pageGone) updateParams({ page: currentPage > 2 ? String(currentPage - 1) : null },{ resetPage : false , replace : true });
+        // updateParams is rebuilt every render; this only needs to react to the page disappearing
+        // eslint-disable-next-line react-hooks/exhaustive-deps
     },[pageGone,currentPage])
 
     
@@ -171,6 +179,7 @@ const UserPage = () => {
                 <button
                     type="button"
                     onClick={()=>setIsGuideOpen(true)}
+                    data-tour={TOUR_TARGETS.usersRolesGuide}
                     className="flex cursor-pointer items-center gap-2 rounded-lg border border-gray-200 bg-white px-4 py-2.5 text-sm font-medium text-gray-700 transition hover:bg-gray-50"
                 >
                     <HelpCircle size={16} /> How roles work
@@ -178,6 +187,7 @@ const UserPage = () => {
                 <button
                 type="button"
                 onClick={()=>setIsInviteOpen(true)}
+                data-tour={TOUR_TARGETS.usersInvite}
                 className="flex cursor-pointer items-center gap-2 rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-medium text-white transition hover:bg-blue-700"
             >
                 <UserPlus size={16} /> Invite
@@ -186,7 +196,7 @@ const UserPage = () => {
         </div>
 
         {/* status tabs with counts */}
-        <div className="flex flex-wrap gap-2" role="tablist" aria-label="Account status">
+        <div data-tour={TOUR_TARGETS.usersTabs} className="flex flex-wrap gap-2" role="tablist" aria-label="Account status">
             {TABS.map(({ value, label })=>{
                 const selected = value === tab;
                 const count = counts?.[value];

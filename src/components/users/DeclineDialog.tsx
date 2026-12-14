@@ -1,4 +1,4 @@
-import { useEffect,useState } from "react"
+import { useState } from "react"
 import Modal from "../ui/Modal"
 
 interface DeclineDialogProps {
@@ -12,7 +12,12 @@ interface DeclineDialogProps {
 const DeclineDialog = ({ isOpen,applicantName, isSubmitting, onConfirm,onClose }:DeclineDialogProps) => {
     const [reason,setReason] = useState('');
 
-    useEffect(()=>{if (isOpen) setReason(''); },[isOpen]);
+    // start empty each time it opens (adjusted during render, not in an effect)
+    const [wasOpen,setWasOpen] = useState(isOpen);
+    if (isOpen !== wasOpen) {
+        setWasOpen(isOpen);
+        if (isOpen) setReason('');
+    }
 
     const handleClose = () => { if (!isSubmitting) onClose(); }
 

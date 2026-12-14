@@ -9,7 +9,7 @@ import { registerSchema,ABOUT_MAX,type RegisterFormValues } from "../../../schem
 import { register,resendVerification } from "../../../api/auth"
 import { getApiErrorMessage,getFieldErrors } from "../../../utlis/apiErros"
 
-const GUIDELINES_URL = `${import.meta.env.VITE_PUBLIC_SITE_URL ?? ''}/contributor-guidelines`;
+const GUIDELINES_URL = `${import.meta.env.VITE_PUBLIC_SITE_URL ?? ''}/guidelines`;
 
 
 const RegisterPage = () => {

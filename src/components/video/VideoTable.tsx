@@ -8,6 +8,7 @@ import formatDate from "../../utlis/formatDate"
 import ActionButton from "../ui/ActionButton"
 import { getDeleteBlockedReason, getEditBlockedReason } from "./videoPermissions"
 import TableScroll from "../ui/TableScroll"
+import { formatDuration } from '../../utlis/formatDuration'
 
 interface VideoSelection {
     selectedIds : Set<string>;
@@ -31,12 +32,6 @@ const tdClass = "px-4 py-3 align-middle"
 const actionBaseClass = "rounded-lg px-3 py-1.5 text-sm font-medium transition capitalize"
 const actionDisabledClass = "cursor-not-allowed bg-gray-100 text-gray-400"
 
-// "20.29" -> "0:20"
-export function formatDuration(seconds:string | null) : string {
-    if (!seconds) return '';
-    const total = Math.round(Number(seconds));
-    return `${Math.floor(total / 60)}:${String(total % 60).padStart(2, '0')}`;
-}
 
 const typeLabel = (video:Video) =>
     video.source_type === 'upload'

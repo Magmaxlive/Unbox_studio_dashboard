@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react'
+import { useState } from 'react'
 import Modal from '../ui/Modal'
 import type { BulkNoun } from '../bulk/bulkActions'
 
@@ -16,13 +16,15 @@ function RejectDialog({isOpen, noun, itemTitle, isSubmitting, apiFieldErrors, on
     const [reason, setReason] = useState('');
     const [localError, setLocalError] = useState('');
 
-    // start fresh each time the dialog opens
-    useEffect(()=>{
+    // start fresh each time the dialog opens (adjusted during render, not in an effect)
+    const [wasOpen,setWasOpen] = useState(isOpen);
+    if (isOpen !== wasOpen) {
+        setWasOpen(isOpen);
         if (isOpen) {
             setReason('');
             setLocalError('');
         }
-    },[isOpen])
+    }
 
     const handleClose = () => {
         if (isSubmitting) return;

@@ -11,6 +11,7 @@ import Pagination from '../../ui/Pagination';
 import CreateButton from '../../ui/CreateButton';
 import type { CategoryFilter } from '../../../types/Category';
 import MoveContentDialog from '../MoveContentDialog';
+import { TOUR_TARGETS } from '../../tour/tourSteps'
 
 const STATUS_FILTERS  =[
     {value : 'all',label:'All'},
@@ -148,7 +149,7 @@ const CategoryPage = () => {
     }
   return (
     <div className='flex flex-col gap-8'>
-        <div className="flex justify-between items-center gap-4">
+        <div data-tour={TOUR_TARGETS.categoriesHeader} className="flex justify-between items-center gap-4">
             <h1 className="font-bold text-2xl sm:text-3xl capitalize">categories</h1>
             {isAdmin && 
                 <CreateButton handleCreate={handleCreate} title='create category' />

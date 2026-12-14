@@ -23,6 +23,7 @@ import {
     type BulkMode,
 } from '../../bulk/bulkActions'
 import ContentFilters from '../../filters/ContentFilter'
+import { TOUR_TARGETS } from '../../tour/tourSteps'
 
 const PAGE_SIZE = 12;
 const BULK_PAGE_SIZE = 20;
@@ -102,21 +103,25 @@ const BlogPage = () => {
         // eslint-disable-next-line react-hooks/exhaustive-deps
     },[debouncedSearch])
 
-    useEffect(()=>{
-        if (urlSearch !== searchInput.trim()) {
-            setSearchInput(urlSearch);
-        }
-        // eslint-disable-next-line react-hooks/exhaustive-deps
-    },[urlSearch])
+    // the URL changed (back/forward, Clear filters): show its search in the box.
+    // Adjusted during render rather than in an effect.
+    const [syncedSearch,setSyncedSearch] = useState(urlSearch);
+    if (urlSearch !== syncedSearch) {
+        setSyncedSearch(urlSearch);
+        if (urlSearch !== searchInput.trim()) setSearchInput(urlSearch);
+    }
 
     // ── bulk selection (cleared whenever the URL changes: filters, page, mode) ──
     const [selectedIds,setSelectedIds] = useState<Set<string>>(new Set());
     const [bulkCategory,setBulkCategory] = useState('');
     const [isBulkConfirmOpen,setIsBulkConfirmOpen] = useState(false);
 
-    useEffect(()=>{
+    // the URL changed (filters, page, mode): clear the selection, during render
+    const [selectionSearch,setSelectionSearch] = useState(location.search);
+    if (location.search !== selectionSearch) {
+        setSelectionSearch(location.search);
         setSelectedIds(new Set());
-    },[location.search])
+    }
 
     // view + delete state (not part of the URL)
     const [blogToView,setBlogToView] = useState<Blog | null>(null);
@@ -400,7 +405,7 @@ const BlogPage = () => {
 
   return (
     <div className='flex flex-col gap-8'>
-        <div className="flex flex-wrap items-center justify-between gap-4">
+        <div data-tour={TOUR_TARGETS.blogsHeader} className="flex flex-wrap items-center justify-between gap-4">
             <h1 className="font-bold text-2xl sm:text-3xl capitalize">
                 {isAdmin ? 'blogs' : 'my blogs'}
             </h1>

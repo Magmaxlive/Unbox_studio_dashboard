@@ -66,25 +66,18 @@ const router = createBrowserRouter(
               <Route path='/videos/new' element={<VideoFormPage/>} />
               <Route path='/videos/:id/edit' element={<VideoFormPage/>} />
 
+              {/* Admin only. Nested in the same layout, so moving between any
+                  dashboard pages keeps the layout (and a running tour) mounted. */}
+              <Route element={<ProtectedRoutes allowedRoles={['admin']}/>}>
+                <Route path='/admin/review'  element={<ReviewPage/>} />
+              </Route>
+
+              {/* super admin only : user management */}
+              <Route element={<ProtectedRoutes allowedRoles={['admin']} requireSuperAdmin/>}>
+                <Route path='/admin/users'  element={<UserPage/>} />
+              </Route>
+
             </Route>
-        </Route>
-      </Route>
-
-      {/* Admin only */}
-      <Route element={<ProtectedRoutes allowedRoles={['admin']}/>}>
-       <Route element={<DashboardLayout/>}>
-        <Route errorElement={<RouteErrorPage/>}>
-          <Route path='/admin/review'  element={<ReviewPage/>} />
-        </Route>
-        </Route>
-      </Route>
-
-      {/* super admin only : user management */}
-      <Route element={<ProtectedRoutes allowedRoles={['admin']} requireSuperAdmin/>}>
-       <Route element={<DashboardLayout/>}>
-        <Route errorElement={<RouteErrorPage/>}>
-          <Route path='/admin/users'  element={<UserPage/>} />
-        </Route>
         </Route>
       </Route>
 

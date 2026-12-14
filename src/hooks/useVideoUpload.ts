@@ -56,7 +56,7 @@ export function useVideoUpload(videoId:string) {
 
         // 1. browser-side checks: instant feedback
         const check = await checkVideoFile(file);
-        if (!check.ok) {
+        if (check.ok === false) {
             setState({ ...IDLE, phase : 'error', fileName : file.name, error : check.error });
             return;
         }

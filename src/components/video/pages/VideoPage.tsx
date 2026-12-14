@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 import { toast } from 'sonner'
+import { TOUR_TARGETS } from '../../tour/tourSteps'
 import type { Video, VideoFilter, VideoSourceType, VideoStatus } from '../../../types/Videos'
 import type { BulkResult } from '../../../types/Blogs'
 import { useDeleteVideo, useVideoBulkAction, useVideos } from '../../../hooks/queries/videos'
@@ -104,19 +105,25 @@ const VideoPage = () => {
         // eslint-disable-next-line react-hooks/exhaustive-deps
     },[debouncedSearch])
 
-    useEffect(()=>{
+    // the URL changed (back/forward, Clear filters): show its search in the box.
+    // Adjusted during render rather than in an effect.
+    const [syncedSearch,setSyncedSearch] = useState(urlSearch);
+    if (urlSearch !== syncedSearch) {
+        setSyncedSearch(urlSearch);
         if (urlSearch !== searchInput.trim()) setSearchInput(urlSearch);
-        // eslint-disable-next-line react-hooks/exhaustive-deps
-    },[urlSearch])
+    }
 
     // ── bulk selection (cleared whenever the URL changes) ──
     const [selectedIds,setSelectedIds] = useState<Set<string>>(new Set());
     const [bulkCategory,setBulkCategory] = useState('');
     const [isBulkConfirmOpen,setIsBulkConfirmOpen] = useState(false);
 
-    useEffect(()=>{
+    // the URL changed (filters, page, mode): clear the selection, during render
+    const [selectionSearch,setSelectionSearch] = useState(location.search);
+    if (location.search !== selectionSearch) {
+        setSelectionSearch(location.search);
         setSelectedIds(new Set());
-    },[location.search])
+    }
 
     // view (V6b) + delete
     const [videoToView, setVideoToView] = useState<Video | null>(null);
@@ -126,9 +133,13 @@ const VideoPage = () => {
     const viewParam = searchParams.get('view') ?? '';
     const linkedVideo = useVideo(viewParam || undefined);
 
-    useEffect(()=>{
+    // open it once it loads (and again if the link changes), during render.
+    // Starts empty so a video already in the cache opens on the first render.
+    const [linkedShown,setLinkedShown] = useState<{ data? : Video, viewParam : string } | null>(null);
+    if (linkedShown?.data !== linkedVideo.data || linkedShown?.viewParam !== viewParam) {
+        setLinkedShown({ data : linkedVideo.data, viewParam });
         if (linkedVideo.data && linkedVideo.data.id === viewParam) setVideoToView(linkedVideo.data);
-    },[linkedVideo.data, viewParam])
+    }
 
     useEffect(()=>{
         if (viewParam && linkedVideo.isError) {
@@ -360,6 +371,7 @@ const VideoPage = () => {
                         value=""
                         onChange={(e)=>handleBulkModeChange(e.target.value as BulkMode)}
                         aria-label="Bulk actions"
+                        data-tour={TOUR_TARGETS.videosBulk}
                         className="cursor-pointer rounded-lg border border-gray-200 bg-white px-3 py-2.5 text-sm font-medium text-gray-700 outline-none focus:border-gray-900"
                     >
                         <option value="">Bulk actions…</option>
@@ -370,7 +382,7 @@ const VideoPage = () => {
                         ))}
                     </select>
                 )}
-                <CreateButton handleCreate={handleCreate} title='create video' />
+                <CreateButton handleCreate={handleCreate} title='create video' tourTarget={TOUR_TARGETS.videosNew} />
             </div>
         </div>
 
@@ -407,6 +419,7 @@ const VideoPage = () => {
             onDateFromChange={(value)=>updateParams({ from : value || null })}
             onDateToChange={(value)=>updateParams({ to : value || null })}
             onClear={handleClearFilters}
+            tourTarget={TOUR_TARGETS.videosFilters}
         />
 
         {renderContent()}
