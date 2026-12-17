@@ -138,7 +138,7 @@ const contributorSteps = (user:TourUser) : TourStep[] => [
         route : NEW_VIDEO,
         target : T.videoActions,
         title : 'Save a draft, then submit',
-        description : 'Your video stays a draft until you submit it for review. A Content admin then publishes your video or sends it back with a note, so you can fix it and submit again.',
+        description : 'Your video stays a draft until you submit it for review. A Content admin then publishes your video or sends it back with a note, so you can fix it and submit again. You can still edit it while it\'s in review. Once it\'s published, you can suggest changes: they go live after an admin approves them.',
         side : 'left',
     },
     {
@@ -151,7 +151,7 @@ const contributorSteps = (user:TourUser) : TourStep[] => [
     {
         target : T.notificationsBell,
         title : 'Notifications',
-        description : "We'll let you know here when something is published or sent back to you.",
+        description : "We'll let you know here when something is published, needs changes or isn't accepted.",
         side : 'bottom',
     },
     {
@@ -186,14 +186,14 @@ const adminSteps = (user:TourUser) : TourStep[] => {
             route : REVIEW_PATH,
             target : T.reviewTabs,
             title : 'Review queue',
-            description : 'Everything contributors submit comes here. Switch between all items, blogs or videos.',
+            description : 'Everything contributors submit comes here, including changes to published content. Switch between all items, blogs, videos or changes.',
             side : 'bottom',
         },
         {
             route : REVIEW_PATH,
             target : T.reviewQueue,
-            title : 'Publish or reject',
-            description : 'Open an item to check it, then publish it or reject it with a reason. The contributor sees your reason and can fix it and resubmit.',
+            title : 'Publish, send back or reject',
+            description : 'Open an item to check it. Publish it, request changes (the contributor fixes it and resubmits), or reject it (final). Both need a reason. For changes to published content, you see the live version beside the proposed one.',
             side : 'top',
         },
         {

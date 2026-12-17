@@ -11,6 +11,10 @@ interface CoverImageFieldProps {
     disabled? : boolean;
     label?:string;
     altInputId?:string;
+    // an image was deleted from the library; the form clears it if it's using it
+    onImageDeleted? : (assetId:string) => void;
+    // e.g. a published item that lost its image
+    missingHint? : string;
 }
 
 const labelClass = "mb-1.5 block text-sm font-medium text-gray-700"
@@ -22,7 +26,9 @@ const toCoverValue = (asset:MediaAsset) : CoverImageValue => ({
     alt_text : asset.alt_text,
 });
 
-const CoverImageField = ({ value, onChange, error, disabled = false , label ='Cover image' ,altInputId = 'cover-alt' }:CoverImageFieldProps) => {
+const CoverImageField = ({
+    value, onChange, error, disabled = false, label = 'Cover image', altInputId = 'cover-alt', onImageDeleted, missingHint,
+}:CoverImageFieldProps) => {
     const [isPickerOpen,setIsPickerOpen] = useState(false);
     // replacing: show the uploader/picker while keeping the current cover until a new one is chosen
     const [isReplacing,setIsReplacing] = useState(false);
@@ -35,9 +41,20 @@ const CoverImageField = ({ value, onChange, error, disabled = false , label ='Co
 
     const previewSrc = value?.thumbnail_url ?? value?.url;
 
+    const handleDeleted = (assetId:string) => {
+        if (onImageDeleted) onImageDeleted(assetId);
+        else if (value?.id === assetId) onChange(null);
+    }
+
   return (
     <div>
         <span className={labelClass}>{label}</span>
+
+        {missingHint && !value && (
+            <p className="mb-2 rounded-lg border border-amber-100 bg-amber-50 px-3 py-2 text-xs text-amber-800" role="status">
+                {missingHint}
+            </p>
+        )}
 
         {value && !isReplacing ? (
             <div className="space-y-3">
@@ -120,6 +137,7 @@ const CoverImageField = ({ value, onChange, error, disabled = false , label ='Co
             selectedId={value?.id}
             onClose={()=>setIsPickerOpen(false)}
             onSelect={choose}
+            onDeleted={handleDeleted}
         />
     </div>
   )

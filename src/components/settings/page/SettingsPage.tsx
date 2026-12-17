@@ -6,6 +6,7 @@ import { getApiErrorMessage,getFieldErrors } from "../../../utlis/apiErros"
 import { getRoleLabel } from "../../users/userRole"
 import { TOUR_TARGETS } from '../../tour/tourSteps'
 import { useTour } from '../../../contexts/TourContext'
+import ReviewReasonsCard from '../ReviewReasonsCard'
 
 // const cardClass = "rounded-xl border border-gray-200 bg-white p-5 shadow-sm sm:p-6"
 const labelClass = "mb-1.5 block text-sm font-medium text-gray-700"
@@ -327,7 +328,11 @@ const TourCard = () => {
     )
 }
 
-const SettingsPage = () => (
+const SettingsPage = () => {
+    const { user } = useAuth();
+    const isAdmin = user?.role === 'admin';
+
+    return (
     <div className="flex max-w-5xl flex-col gap-8">
         <h1 className="text-2xl font-bold sm:text-3xl">Settings</h1>
         <SettingsSection title="Profile" description="How your name appears on your blogs and videos.">
@@ -344,10 +349,20 @@ const SettingsPage = () => (
             <NotificationsCard />
         </SettingsSection>
 
+        {isAdmin && (
+            <SettingsSection
+                title="Review reasons"
+                description="Ready-made reasons to pick when rejecting. You can still edit the text before sending. Shared by all admins."
+            >
+                <ReviewReasonsCard />
+            </SettingsSection>
+        )}
+
         <SettingsSection title="Feature tour" description="New to Unbox, or want a refresher?">
             <TourCard />
         </SettingsSection>
     </div>
-)
+    )
+}
 
 export default SettingsPage

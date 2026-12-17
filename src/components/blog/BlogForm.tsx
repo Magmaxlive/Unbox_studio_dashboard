@@ -1,3 +1,4 @@
+import EditPageDiscussion from '../editorial/EditPageDiscussion'
 import { useState, useRef } from "react"
 import { useBlocker,useNavigate,useLocation, type NavigateOptions } from "react-router-dom"
 import { useForm,useSelector } from "@tanstack/react-form"
@@ -12,12 +13,15 @@ import type { Blog,BlogTransition } from "../../types/Blogs"
 import { handleMutationError } from "../../utlis/handleMutationError"
 import { getErrorMessage } from "../../utlis/getErrorMessage"
 import ConfirmDialog from "../ui/ConfirmDialog"
-import { getAvailableTransitions } from "./blogPermissions"
+import { getAvailableTransitions, getEditBlockedReason } from "./blogPermissions"
 import BlogStatusBadge from "./BlogStatusBadge"
 import RichTextEditor from "../ui/RichTextEditor"
 import CoverImageField from "./CoverImageField"
 import { useUpdateMediaAsset } from "../../hooks/queries/media"
 import { BLOG_STATUS_CONFIG } from "./blogStatus"
+import { useDiscardRevision, useRevisionAction, useSaveRevision } from "../../hooks/queries/revisions"
+import type { BlogRevision, BlogRevisionPayload } from "../../types/Revisions"
+import RevisionBanner, { RevisionStatusChip } from "../revisions/RevisionBanner"
 
 
 type SaveIntent = 'save' | 'submit' | 'publish'
@@ -27,6 +31,12 @@ interface BlogFormProps {
     initialBlog ? : Blog;
     // edit mode : latest data  (status badge rejection reason)
     liveBlog ? : Blog;
+    // the author of a published or archived blog: changes are saved to a
+    // revision (created on first save) and go live when an admin approves them
+    proposal ? : {
+        initialRevision : BlogRevision | null;   // as loaded with the page
+        liveRevision : BlogRevision | null;      // kept up to date
+    };
 }
 
 const EMPTY_VALUES : BlogFormValues = {
@@ -58,9 +68,18 @@ const labelClass = "mb-1.5 block text-sm font-medium text-gray-700"
 const inputClass = "w-full rounded-lg border border-gray-200 bg-white px-3 py-2.5 text-sm outline-none transition focus:border-gray-900"
 const errorClass = "mt-1.5 text-xs text-red-600"
 
-const BlogForm = ({initialBlog,liveBlog}:BlogFormProps) => {
+// a revision's values are the live blog with the proposed changes applied
+const withRevision = (blog:Blog, revision:BlogRevision | null) : Blog =>
+    revision ? { ...blog, ...revision.values } : blog;
+
+const BlogForm = ({initialBlog,liveBlog,proposal}:BlogFormProps) => {
     const isEditing = Boolean(initialBlog);
     const currentBlog = liveBlog ?? initialBlog;
+
+    // proposing changes: the form starts from the open revision, or from the live blog
+    const revisionMode = Boolean(proposal) && Boolean(initialBlog);
+    const startBlog = initialBlog ? withRevision(initialBlog, proposal?.initialRevision ?? null) : undefined;
+    const liveRevision = proposal?.liveRevision ?? null;
 
     const navigate = useNavigate();
     const location = useLocation();
@@ -75,20 +94,27 @@ const BlogForm = ({initialBlog,liveBlog}:BlogFormProps) => {
     const updateMutation = useUpdateBlog();
     const transitionMutation = useBlogTransition();
     const updateMediaMutation = useUpdateMediaAsset();
+    const saveRevisionMutation = useSaveRevision('blog');
+    const revisionActionMutation = useRevisionAction('blog');
+    const discardRevisionMutation = useDiscardRevision('blog');
+
+    // discarded from this page (not "closed meanwhile")
+    const [discardedHere, setDiscardedHere] = useState(false);
+    const [isDiscardOpen, setIsDiscardOpen] = useState(false);
 
     // Categories : active ones , plus the blog's current one even if inactive
     // otherwise saving would silently remove it.
     const { data:categoryOptions=[],isLoading : categoriesLoading } = useCategoryOptions();
-    const currentCategoryId = initialBlog?.category ?? '';
+    const currentCategoryId = startBlog?.category ?? '';
     const categories = categoryOptions.filter((cat)=> cat.is_active || cat.id === currentCategoryId);
     const currentCategoryMissing = 
-        initialBlog?.category_detail && !categories.some((category)=>category.id === currentCategoryId)
-        ? initialBlog.category_detail : null;
+        startBlog?.category_detail && !categories.some((category)=>category.id === currentCategoryId)
+        ? startBlog.category_detail : null;
 
     // starting values for form , and the 'saved' baseline for
     // unsaved-changes detection (updated after each save in editmode )
      const [baseline,setBaseline] = useState<BlogFormValues>(()=>
-        initialBlog ? toFormValues(initialBlog) : EMPTY_VALUES
+        startBlog ? toFormValues(startBlog) : EMPTY_VALUES
     );
 
     const [apiFieldErrors,setApifieldErrors] = useState<Record<string,string>>({});
@@ -96,8 +122,8 @@ const BlogForm = ({initialBlog,liveBlog}:BlogFormProps) => {
     const [coverError,setCoverError] = useState('')
 
     const storedAltRef = useRef<Record<string,string>>(
-        initialBlog?.cover_image_detail
-        ? {[initialBlog.cover_image_detail.id] : initialBlog.cover_image_detail.alt_text}
+        startBlog?.cover_image_detail
+        ? {[startBlog.cover_image_detail.id] : startBlog.cover_image_detail.alt_text}
         : {}
     )
 
@@ -113,15 +139,20 @@ const BlogForm = ({initialBlog,liveBlog}:BlogFormProps) => {
 
     // the author's next step , offered as save and ...
     // admins publish, contibutors submit , in edit mode , only if the rules allow it now.
+    // Proposing changes: submit them, unless they're already in review.
     const preferredTransition : BlogTransition = isAdmin ? 'publish' : 'submit';
-    const nextTransition : BlogTransition | null = currentBlog
+    const nextTransition : BlogTransition | null = revisionMode
+    ? (liveRevision?.status === 'pending' ? null : 'submit')
+    : currentBlog
     ? (getAvailableTransitions(currentBlog,user).some(({transition})=>transition === preferredTransition)
         ? preferredTransition : null )
         : preferredTransition;
         
     const saveLabel = !isEditing || currentBlog?.status === 'draft' ? 'Save draft' : 'Save changes';
-    const nextLabel = !isEditing ? (nextTransition === 'publish' ? 'Publish' : 'Submit for review') 
-        : nextTransition === 'publish' ? 'Save and publish' : currentBlog?.status === 'rejected' ? 'Save and resubmit' : 'Save and submit for review';
+    const nextLabel = revisionMode
+        ? (liveRevision?.status === 'changes_requested' ? 'Save and resubmit changes' : 'Submit changes for review')
+        : !isEditing ? (nextTransition === 'publish' ? 'Publish' : 'Submit for review') 
+        : nextTransition === 'publish' ? 'Save and publish' : currentBlog?.status === 'changes_requested' ? 'Save and resubmit' : 'Save and submit for review';
 
     const form = useForm({
         defaultValues : baseline,
@@ -137,14 +168,15 @@ const BlogForm = ({initialBlog,liveBlog}:BlogFormProps) => {
 
             // submit/publish-only rule (mirrors Blog.get_submission_errors)
             if (intent !== 'save'){
+                const action = intent === 'publish' ? 'publishing' : 'submitting';
                 let blocked = false;
                 if(!value.category){
-                    setCategoryError('Choose a category before submitting.');
+                    setCategoryError(`Choose a category before ${action}.`);
                     blocked = true;
                 }
 
                 if (!value.cover_image){
-                    setCoverError('Add a cover image before submitting.')
+                    setCoverError(`Add a cover image before ${action}.`)
                     blocked = true;
                 }
 
@@ -191,6 +223,49 @@ const BlogForm = ({initialBlog,liveBlog}:BlogFormProps) => {
                 excerpt : value.excerpt.trim(),
                 cover_image : cover?.id ?? null,
             };
+
+            // ── proposing changes: save to the revision, then maybe submit it ──
+            if (revisionMode && initialBlog && currentBlog) {
+                // only what changed in this form: a field left alone keeps following the live
+                // blog (an admin may edit it meanwhile), and approving won't undo that
+                const changes : BlogRevisionPayload = {};
+                if (fields.title !== baseline.title.trim()) changes.title = fields.title;
+                if (fields.content !== baseline.content) changes.content = fields.content;
+                if (fields.excerpt !== baseline.excerpt.trim()) changes.excerpt = fields.excerpt;
+                if (fields.category !== (baseline.category || null)) changes.category = fields.category;
+                if (fields.cover_image !== (baseline.cover_image?.id ?? null)) changes.cover_image = fields.cover_image;
+
+                let revision = liveRevision;
+                if (Object.keys(changes).length || !revision) {
+                    try {
+                        revision = await saveRevisionMutation.mutateAsync({ itemId : initialBlog.id, data : changes }) as BlogRevision;
+                    } catch (error) {
+                        handleMutationError(error, { setFieldErrors : setApifieldErrors });
+                        return;
+                    }
+                    const savedValues = toFormValues(withRevision(currentBlog, revision));
+                    setBaseline(savedValues);
+                    form.reset(savedValues);
+                    setDiscardedHere(false);
+                }
+
+                if (intent === 'save') {
+                    toast.success(revision.status === 'pending'
+                        ? 'Changes saved. The reviewer sees the new version.'
+                        : 'Changes saved. Submit them for review when you\'re ready.');
+                    return;
+                }
+
+                try {
+                    await revisionActionMutation.mutateAsync({ itemId : initialBlog.id, action : 'submit' });
+                    toast.success('Changes submitted for review');
+                    leaveTo(returnTo);
+                } catch (error) {
+                    // e.g. the merged result is missing a cover image: shown on the field
+                    handleMutationError(error, { setFieldErrors : setApifieldErrors });
+                }
+                return;
+            }
 
             // 1. save (create a draft or update the exisiting blog)
             let saved : Blog;
@@ -243,8 +318,17 @@ const BlogForm = ({initialBlog,liveBlog}:BlogFormProps) => {
         }
     });
 
+    // An image deleted from the library is already gone from this blog on the
+    // server: clear it here too, without counting it as an unsaved change.
+    const handleImageDeleted = (assetId:string) => {
+        if (form.getFieldValue('cover_image')?.id === assetId) {
+            form.setFieldValue('cover_image', null);
+        }
+        setBaseline((current)=> current.cover_image?.id === assetId ? { ...current, cover_image : null } : current);
+    }
+
     const handleSave = (intent : SaveIntent) => {
-        const nothingToSave = !hasUnSavedChanges && (!isEditing || intent === 'save');
+        const nothingToSave = !hasUnSavedChanges && (!isEditing || intent === 'save' || (revisionMode && !hasSavedChanges));
         if (nothingToSave) return;
         intentRef.current = intent;
         form.handleSubmit();
@@ -254,6 +338,37 @@ const BlogForm = ({initialBlog,liveBlog}:BlogFormProps) => {
     const currentValues = useSelector(form.store,(state)=>state.values);
     const isSubmitting = useSelector(form.store,(state)=>state.isSubmitting);
     const hasUnSavedChanges = JSON.stringify(currentValues) != JSON.stringify(baseline);
+    // proposing: changes already saved to the revision can be submitted without editing again
+    const hasSavedChanges = Boolean(liveRevision?.changed_fields.length);
+    const isRevisionBusy = revisionActionMutation.isPending || discardRevisionMutation.isPending;
+
+    // back to draft: the author keeps editing, the reviewer no longer sees it
+    const handleWithdrawChanges = () => {
+        if (!initialBlog) return;
+        revisionActionMutation.mutate({ itemId : initialBlog.id, action : 'withdraw' }, {
+            onSuccess : ()=>toast.success('Changes withdrawn from review. You can keep editing them.'),
+            onError : (error)=>handleMutationError(error),
+        });
+    }
+
+    // close them for good: the form goes back to the live blog
+    const handleDiscardChanges = () => {
+        if (!initialBlog || !currentBlog) return;
+        discardRevisionMutation.mutate(initialBlog.id, {
+            onSuccess : ()=>{
+                const liveValues = toFormValues(currentBlog);
+                setBaseline(liveValues);
+                form.reset(liveValues);
+                setDiscardedHere(true);
+                setIsDiscardOpen(false);
+                toast.success('Changes discarded. The live blog is unchanged.');
+            },
+            onError : (error)=>{
+                handleMutationError(error);
+                setIsDiscardOpen(false);
+            },
+        });
+    }
 
     // browser prompt on refresh/tab close (off while saving)
     useUnSavedChangesWarning(hasUnSavedChanges && !isSubmitting);
@@ -272,9 +387,19 @@ const BlogForm = ({initialBlog,liveBlog}:BlogFormProps) => {
         navigate(returnTo)
     }
 
-    const showRejectionReason = currentBlog?.status === 'rejected' && Boolean(currentBlog?.rejection_reason);
+    const showRejectionReason = !revisionMode && currentBlog?.status === 'changes_requested' && Boolean(currentBlog?.rejection_reason);
 
+    // the author editing in review: saved changes reach the reviewer at once
+    const editingInReview = !revisionMode && currentBlog?.status === 'pending' && !isEditingOthersContent;
 
+    // its status changed while this form was open (e.g. an admin published it):
+    // the backend refuses a save from the old version (409).
+    // Proposed changes don't depend on it (published and archived both take them).
+    const changedStatus = !revisionMode && initialBlog && currentBlog && currentBlog.status !== initialBlog.status ? currentBlog.status : null;
+
+    // the revision open when the page loaded is gone: approved, or discarded elsewhere
+    const closedMeanwhile = revisionMode && Boolean(proposal?.initialRevision) && !liveRevision && !discardedHere;
+    const changedStatusReason = changedStatus && currentBlog ? getEditBlockedReason(currentBlog, user) : null;
 
   return (
     <div className="flex flex-col gap-6">
@@ -290,14 +415,39 @@ const BlogForm = ({initialBlog,liveBlog}:BlogFormProps) => {
                 {isEditing ? 'edit blog' : 'create blog'}
             </h1>
             {currentBlog?.status && <BlogStatusBadge status={currentBlog.status} />}
+            {revisionMode && liveRevision && <RevisionStatusChip status={liveRevision.status} />}
         </div>
 
         {/* context while editing */}
+
+        {revisionMode && currentBlog && (
+            <RevisionBanner
+                noun="blog"
+                itemStatus={currentBlog.status}
+                revision={liveRevision}
+                closedMeanwhile={closedMeanwhile}
+            />
+        )}
 
         {showRejectionReason && (
             <div className="rounded-xl border border-red-100 bg-red-50 p-4">
                 <p className="text-xs font-semibold uppercase tracking-wide text-red-700">Rejection reason</p>
                 <p className="mt-1 whitespace-pre-wrap text-sm text-red-700">{currentBlog?.rejection_reason}</p>
+            </div>
+        )}
+
+        {changedStatus ? (
+            <div className="flex items-start gap-2 rounded-xl border border-red-100 bg-red-50 p-3 text-sm text-red-700" role="alert">
+                <Info size={16} className="mt-0.5 shrink-0" />
+                <p>
+                    This blog is now {BLOG_STATUS_CONFIG[changedStatus].label.toLowerCase()}.{' '}
+                    {changedStatusReason ?? 'Reload the page to see the latest version before saving.'}
+                </p>
+            </div>
+        ) : editingInReview && (
+            <div className="flex items-start gap-2 rounded-xl border border-amber-100 bg-amber-50 p-3 text-sm text-amber-800">
+                <Info size={16} className="mt-0.5 shrink-0" />
+                <p>This blog is in review. Changes you save go to the reviewer straight away, marked as edited.</p>
             </div>
         )}
 
@@ -381,6 +531,8 @@ const BlogForm = ({initialBlog,liveBlog}:BlogFormProps) => {
                                 }}
                                 error={coverError || apiFieldErrors.cover_image}
                                 disabled={isSubmitting}
+                                onImageDeleted={handleImageDeleted}
+                                missingHint={currentBlog?.status === 'published' ? 'This item has no image. Add one.' : undefined}
                             />
                             {field.state.meta.errors.map((error, index)=>(
                                 <p key={index} className={errorClass}>{getErrorMessage(error)}</p>
@@ -454,7 +606,7 @@ const BlogForm = ({initialBlog,liveBlog}:BlogFormProps) => {
                         <button
                             type="button"
                             onClick={()=>handleSave(nextTransition)}
-                            disabled={isSubmitting || (!isEditing && !hasUnSavedChanges)}
+                            disabled={isSubmitting || isRevisionBusy || (!isEditing && !hasUnSavedChanges) || (revisionMode && !hasUnSavedChanges && !hasSavedChanges)}
                             className={`cursor-pointer rounded-lg px-4 py-2.5 text-sm font-medium text-white transition disabled:cursor-not-allowed disabled:opacity-50 ${
                                 nextTransition === 'publish' ? 'bg-green-600 hover:bg-green-700' : 'bg-gray-900 hover:bg-gray-700'
                             }`}
@@ -466,11 +618,33 @@ const BlogForm = ({initialBlog,liveBlog}:BlogFormProps) => {
                     <button
                         type="button"
                         onClick={()=>handleSave('save')}
-                        disabled={isSubmitting || !hasUnSavedChanges}
+                        disabled={isSubmitting || isRevisionBusy || !hasUnSavedChanges}
                         className="cursor-pointer rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-medium text-white transition hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50"
                     >
                         {isSubmitting && !nextTransition ? 'Saving...' : saveLabel}
                     </button>
+
+                    {revisionMode && liveRevision?.status === 'pending' && (
+                        <button
+                            type="button"
+                            onClick={handleWithdrawChanges}
+                            disabled={isSubmitting || isRevisionBusy}
+                            className="cursor-pointer rounded-lg bg-gray-700 px-4 py-2.5 text-sm font-medium text-white transition hover:bg-gray-800 disabled:cursor-not-allowed disabled:opacity-50"
+                        >
+                            {revisionActionMutation.isPending ? 'Withdrawing...' : 'Withdraw changes'}
+                        </button>
+                    )}
+
+                    {revisionMode && liveRevision && liveRevision.status !== 'pending' && (
+                        <button
+                            type="button"
+                            onClick={()=>setIsDiscardOpen(true)}
+                            disabled={isSubmitting || isRevisionBusy}
+                            className="cursor-pointer rounded-lg bg-red-600 px-4 py-2.5 text-sm font-medium text-white transition hover:bg-red-700 disabled:cursor-not-allowed disabled:opacity-50"
+                        >
+                            Discard changes
+                        </button>
+                    )}
 
                     <button
                         type="button"
@@ -483,6 +657,26 @@ const BlogForm = ({initialBlog,liveBlog}:BlogFormProps) => {
                 </div>
             </div>
         </form>
+
+        {currentBlog && (
+            <EditPageDiscussion
+                item={{ kind : 'blog', id : currentBlog.id, status : currentBlog.status }}
+                revision={revisionMode && liveRevision ? { id : liveRevision.id, status : liveRevision.status } : null}
+                user={user ? { id : user.id, role : user.role } : null}
+            />
+        )}
+
+        <ConfirmDialog
+            isOpen={isDiscardOpen}
+            title="discard your changes?"
+            description="Your proposed changes to this blog will be deleted. The live blog stays as it is."
+            confirmText="discard changes"
+            variant="danger"
+            isLoading={discardRevisionMutation.isPending}
+            loadingText="Discarding..."
+            onConfirm={handleDiscardChanges}
+            onClose={()=>{ if (!discardRevisionMutation.isPending) setIsDiscardOpen(false); }}
+        />
 
         <ConfirmDialog
             isOpen={blocker.state === 'blocked'}

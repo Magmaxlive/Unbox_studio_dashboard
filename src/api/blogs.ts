@@ -1,6 +1,6 @@
 import api from "./axios";
 import type { PaginatedResponse } from "../types/PaginatedResponse";
-import type { Blog,BlogPayload,BlogFilter,BlogTransition,BlogBulkAction,BulkResult } from "../types/Blogs";
+import { transitionPath, type Blog,type BlogPayload,type BlogFilter,type BlogTransition,type BlogBulkAction,type BulkResult } from "../types/Blogs";
 import type { ContentActivity } from "../types/ContentActivity";
 
 // fetch blogs
@@ -34,7 +34,7 @@ export async function deleteBlog(id:string) : Promise<void> {
 
 // change status : submit | withdraw | publish | reject | archive | restore
 export async function transitionBlog(id:string,transition:BlogTransition,reason?:string) : Promise<Blog>{
-    const response = await api.post(`/blogs/${id}/${transition}/`,reason ? {reason} : {});
+    const response = await api.post(`/blogs/${id}/${transitionPath(transition)}/`,reason ? {reason} : {});
     return response.data
 }
 

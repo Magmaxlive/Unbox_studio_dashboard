@@ -1,6 +1,6 @@
 
 import { Link,useLocation } from 'react-router-dom'
-import {LayoutDashboard,Video,FileText,Tags,Users,X,ClipboardCheck} from 'lucide-react'
+import {LayoutDashboard,Video,FileText,Tags,Users,X,ClipboardCheck,Star} from 'lucide-react'
 import { useReviewCount } from '../../hooks/queries/reviews';
 import logo from '../../assets/images/logo.png'
 import { useAuth } from '../../contexts/AuthContext';
@@ -26,6 +26,7 @@ const Sidebar = ({isOpen,onClose}:SidebarProps) => {
     { label: "Overview", path: "/dashboard", icon: LayoutDashboard },
     ...(isAdmin ?[{label :"Review", path: "/admin/review",icon: ClipboardCheck , badge : reviewcount},]:[]),
     { label: isAdmin ? "Videos" : "My videos", path: "/videos", icon: Video },
+    ...(isAdmin ? [{ label: "Featured", path: "/admin/featured", icon: Star }] : []),
     { label: isAdmin ? "Blogs" : "My Blogs", path: "/blogs", icon: FileText },
     { label: "Categories", path: "/categories", icon: Tags },
     ...(isSuperAdmin ?[{ label: "Users", path: "/admin/users", icon: Users , badge : userCounts?.pending ?? 0 },] : []),

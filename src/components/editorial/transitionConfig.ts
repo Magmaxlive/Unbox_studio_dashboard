@@ -43,6 +43,12 @@ export function buildTransitionConfig(noun:BulkNoun) : TransitionConfigMap {
                 variant : 'default',
             },
         },
+        // both ask for a reason (see ReasonDialog)
+        request_changes : {
+            label : 'Request changes',
+            successMessage : `${Noun} sent back to the author`,
+            className : 'bg-orange-600 text-white hover:bg-orange-700',
+        },
         reject : {
             label : 'Reject',
             successMessage : `${Noun} rejected`,

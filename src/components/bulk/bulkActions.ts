@@ -56,8 +56,8 @@ export function getBulkModeConfig(mode:BulkMode, isAdmin:boolean, noun:BulkNoun)
                 pastTense : 'Moved',
                 description : isAdmin
                     ? `Select ${plural} to move to another category: your drafts, or any pending, published or archived ${noun.singular}.`
-                    : `Select your drafts or rejected ${plural} to move to another category.`,
-                statuses : isAdmin ? ['draft', 'pending', 'published', 'archived'] : ['draft', 'rejected'],
+                    : `Select your drafts, or ${plural} sent back for changes, to move to another category.`,
+                statuses : isAdmin ? ['draft', 'pending', 'published', 'archived'] : ['draft', 'changes_requested'],
                 buttonClass : 'bg-blue-600 hover:bg-blue-700',
                 danger : false,
             };
@@ -67,9 +67,9 @@ export function getBulkModeConfig(mode:BulkMode, isAdmin:boolean, noun:BulkNoun)
                 verb : 'Delete',
                 pastTense : 'Deleted',
                 description : isAdmin
-                    ? `Select ${plural} to delete permanently: your drafts, or any rejected or archived ${noun.singular}. This cannot be undone.`
-                    : `Select your drafts or rejected ${plural} to delete permanently. This cannot be undone.`,
-                statuses : isAdmin ? ['draft', 'rejected', 'archived'] : ['draft', 'rejected'],
+                    ? `Select ${plural} to delete permanently: your drafts, or any ${noun.singular} that was sent back, rejected or archived. This cannot be undone.`
+                    : `Select your drafts, or ${plural} sent back or rejected, to delete permanently. This cannot be undone.`,
+                statuses : isAdmin ? ['draft', 'changes_requested', 'rejected', 'archived'] : ['draft', 'changes_requested', 'rejected'],
                 buttonClass : 'bg-red-600 hover:bg-red-700',
                 danger : true,
             };

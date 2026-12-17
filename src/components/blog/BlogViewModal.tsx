@@ -1,4 +1,5 @@
 import { FileText } from 'lucide-react'
+import CommentsPanel from '../comments/CommentsPanel'
 import Modal from '../ui/Modal'
 import RichTextContent from '../ui/RichTextContent'
 import type { AuthUser } from '../../api/auth'
@@ -7,9 +8,10 @@ import BlogCategoryBadge from './BlogCategoryBadge'
 import ReviewPanel, { type DetailItem } from '../editorial/ReviewPanel'
 import { useReviewActions } from '../editorial/useReviewActions'
 import formatDate from '../../utlis/formatDate'
-import { blogKeys, useBlog, useBlogTransition } from '../../hooks/queries/blogs'
-import { getAvailableTransitions, getBlogActionNote, getEditBlockedReason } from './blogPermissions'
+import { useBlog, useBlogTransition } from '../../hooks/queries/blogs'
+import { getAvailableTransitions, getBlogActionNote, getEditPageBlockedReason } from './blogPermissions'
 import { BLOG_TRANSITION_CONFIG } from './blogTransitions'
+import RevisionBadge from '../revisions/RevisionBadge'
 import { BLOG_NOUN } from '../bulk/bulkActions'
 
 interface BlogViewModalProps {
@@ -111,18 +113,23 @@ const BlogViewModal = ({blog, user, isAdmin, onClose, onEdit}:BlogViewModalProps
 
                 <ReviewPanel
                     status={current.status}
+                    editedAfterSubmissionAt={current.edited_after_submission_at}
+                    extraBadges={<RevisionBadge revision={current.open_revision} />}
                     rejectionReason={current.rejection_reason}
                     actionNote={getBlogActionNote(current, user)}
                     transitions={getAvailableTransitions(current, user)}
                     config={BLOG_TRANSITION_CONFIG}
                     isBusy={review.isBusy}
                     onTransition={review.handleTransitionClick}
-                    editBlockedReason={getEditBlockedReason(current, user)}
+                    editBlockedReason={getEditPageBlockedReason(current, user)}
                     onEdit={()=>onEdit(current)}
                     details={details}
-                    activityKey={blogKeys.activity(current.id)}
-                    activityPath={`/blogs/${current.id}/activity/`}
+                    historyTarget={{ kind : 'blog', id : current.id }}
                     currentUserId={user?.id}
+                    // a draft has nobody else to talk to: admins can't see it
+                    comments={current.status === 'draft' ? undefined : (
+                        <CommentsPanel target={{ kind : 'blog', id : current.id }} isAdmin={user?.role === 'admin'} />
+                    )}
                 />
             </div>
         </Modal>

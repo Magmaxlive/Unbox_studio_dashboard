@@ -11,6 +11,7 @@ import { useAuth } from '../../../contexts/AuthContext'
 import { handleMutationError } from '../../../utlis/handleMutationError'
 import { startOfLocalDayISO, startOfNextLocalDayISO } from '../../../utlis/dateRange'
 import VideoTable from '../VideoTable'
+import { useFeatureVideo, useUnfeatureVideo } from '../../../hooks/queries/featured'
 import BulkActionBar from '../../bulk/BulkActionBar'
 import Pagination from '../../ui/Pagination'
 import ConfirmDialog from '../../ui/ConfirmDialog'
@@ -29,7 +30,7 @@ import VideoViewModal from '../VideoViewModal'
 const PAGE_SIZE = 12;
 const BULK_PAGE_SIZE = 20;
 
-const VIDEO_STATUSES : VideoStatus[] = ['draft', 'pending', 'published', 'rejected', 'archived'];
+const VIDEO_STATUSES : VideoStatus[] = ['draft', 'pending', 'published', 'changes_requested', 'rejected', 'archived'];
 const SOURCE_TYPES : VideoSourceType[] = ['upload', 'embed'];
 const SLUG_PATTERN = /^[-a-zA-Z0-9_]+$/;
 const DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
@@ -272,6 +273,20 @@ const VideoPage = () => {
     const handleCreate = () => navigate('/videos/new', { state : { returnTo : listUrl } });
     const handleEdit = (video:Video) => navigate(`/videos/${video.id}/edit`, { state : { returnTo : listUrl } });
 
+    // admins: the home page's featured videos (order and end dates on the Featured page)
+    const featureMutation = useFeatureVideo();
+    const unfeatureMutation = useUnfeatureVideo();
+    const handleToggleFeatured = (video:Video) => {
+        const callbacks = {
+            onSuccess : ()=>toast.success(video.is_featured
+                ? `"${video.title}" is no longer featured`
+                : `"${video.title}" featured on the home page`),
+            onError : (error:unknown)=>handleMutationError(error),
+        };
+        if (video.is_featured) unfeatureMutation.mutate(video.id, callbacks);
+        else featureMutation.mutate({ id : video.id }, callbacks);
+    }
+
     const handleEditFromView = (video:Video)=>{
         closeView();
         handleEdit(video);
@@ -354,6 +369,8 @@ const VideoPage = () => {
                 onView={setVideoToView}
                 onEdit={handleEdit}
                 onDelete={setVideoToDelete}
+                onToggleFeatured={isAdmin ? handleToggleFeatured : undefined}
+                isFeaturedBusy={featureMutation.isPending || unfeatureMutation.isPending}
             />
         )
     }

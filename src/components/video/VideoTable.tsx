@@ -6,8 +6,9 @@ import BlogStatusBadge from "../blog/BlogStatusBadge"
 import BlogCategoryBadge from "../blog/BlogCategoryBadge"
 import formatDate from "../../utlis/formatDate"
 import ActionButton from "../ui/ActionButton"
-import { getDeleteBlockedReason, getEditBlockedReason } from "./videoPermissions"
+import { getDeleteBlockedReason, getEditPageBlockedReason } from "./videoPermissions"
 import TableScroll from "../ui/TableScroll"
+import RevisionBadge from "../revisions/RevisionBadge"
 import { formatDuration } from '../../utlis/formatDuration'
 
 interface VideoSelection {
@@ -25,6 +26,9 @@ interface VideoTableProps {
     onView : (video:Video) => void;
     onEdit : (video:Video) => void;
     onDelete : (video:Video) => void;
+    // admins: add to / remove from the home page's featured videos
+    onToggleFeatured? : (video:Video) => void;
+    isFeaturedBusy? : boolean;
 }
 
 const thClass = "px-4 py-3 text-xs font-semibold uppercase tracking-wide text-gray-500"
@@ -38,7 +42,7 @@ const typeLabel = (video:Video) =>
         ? 'Upload'
         : (video.provider ? PROVIDER_LABELS[video.provider] : 'Embed');
 
-const VideoTable = ({videos, user, isAdmin, isFetching=false, selection=null, onView, onEdit, onDelete}:VideoTableProps) => {
+const VideoTable = ({videos, user, isAdmin, isFetching=false, selection=null, onView, onEdit, onDelete, onToggleFeatured, isFeaturedBusy=false}:VideoTableProps) => {
     const pageIds = videos.map((video)=>video.id);
     const selectedOnPage = selection ? pageIds.filter((id)=>selection.selectedIds.has(id)).length : 0;
     const allOnPageSelected = pageIds.length > 0 && selectedOnPage === pageIds.length;
@@ -127,7 +131,13 @@ const VideoTable = ({videos, user, isAdmin, isFetching=false, selection=null, on
                             {/* status + upload state */}
                             <td className={tdClass}>
                                 <div className="flex flex-col items-start gap-1">
-                                    <BlogStatusBadge status={video.status} />
+                                    <div className="flex flex-col items-start gap-1">
+                                        <BlogStatusBadge status={video.status} />
+                                        <RevisionBadge revision={video.open_revision} />
+                                        {video.is_featured && (
+                                            <span className="rounded-full bg-violet-50 px-2 py-0.5 text-xs font-medium text-violet-700">Featured</span>
+                                        )}
+                                    </div>
                                     {fileStatus === 'processing' && (
                                         <span className="text-xs font-medium text-amber-600">Processing…</span>
                                     )}
@@ -162,7 +172,7 @@ const VideoTable = ({videos, user, isAdmin, isFetching=false, selection=null, on
                                         </ActionButton>
                                         <ActionButton
                                             onClick={()=>onEdit(video)}
-                                            disabledReason={getEditBlockedReason(video, user)}
+                                            disabledReason={getEditPageBlockedReason(video, user)}
                                             className={actionBaseClass}
                                             enabledClassName="bg-blue-600 text-white hover:bg-blue-700"
                                             disabledClassName={actionDisabledClass}
@@ -178,6 +188,21 @@ const VideoTable = ({videos, user, isAdmin, isFetching=false, selection=null, on
                                         >
                                             Delete
                                         </ActionButton>
+                                        {isAdmin && onToggleFeatured && (
+                                            <ActionButton
+                                                onClick={()=>onToggleFeatured(video)}
+                                                disabledReason={
+                                                    isFeaturedBusy ? 'Please wait...'
+                                                    : video.status !== 'published' && !video.is_featured ? 'Only published videos can be featured.'
+                                                    : null
+                                                }
+                                                className={`${actionBaseClass} whitespace-nowrap`}
+                                                enabledClassName={video.is_featured ? 'bg-gray-500 text-white hover:bg-gray-600' : 'bg-violet-600 text-white hover:bg-violet-700'}
+                                                disabledClassName={actionDisabledClass}
+                                            >
+                                                {video.is_featured ? 'Unfeature' : 'Feature'}
+                                            </ActionButton>
+                                        )}
                                     </div>
                                 </td>
                             )}

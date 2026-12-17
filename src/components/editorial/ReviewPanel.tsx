@@ -2,10 +2,12 @@ import { useState, type ReactNode } from 'react'
 import { ChevronDown, Info } from 'lucide-react'
 import ActionButton from '../ui/ActionButton'
 import BlogStatusBadge from '../blog/BlogStatusBadge'
-import ActivityTimeline from './ActivityTimeline'
+import HistoryTimeline from './HistoryTimeline'
+import EditedAfterSubmissionBadge from './EditedAfterSubmissionBadge'
 import type { BlogStatus, BlogTransition } from '../../types/Blogs'
 import type { AvailableTransition } from './editorialPermissions'
 import type { TransitionConfigMap } from './transitionConfig'
+import type { CommentTarget } from '../../types/Comments'
 
 export interface DetailItem {
     label : string;
@@ -14,6 +16,14 @@ export interface DetailItem {
 
 interface ReviewPanelProps {
     status : BlogStatus;
+    // shown instead of the status badge (e.g. a revision's "Changes: in review")
+    statusBadge? : ReactNode;
+    // shown after the status badge (e.g. "Changes in review" on the live item)
+    extraBadges? : ReactNode;
+    // what the reason box is titled (default: by status)
+    rejectionTitle? : string;
+    // the author changed it while in review
+    editedAfterSubmissionAt? : string | null;
     rejectionReason : string;
     actionNote : string | null;
     transitions : AvailableTransition[];
@@ -21,10 +31,13 @@ interface ReviewPanelProps {
     isBusy : boolean;
     onTransition : (transition:BlogTransition) => void;
     editBlockedReason : string | null;
-    onEdit : () => void;
+    // no Edit button without it (a revision is edited by its author only)
+    onEdit? : () => void;
     details : DetailItem[];
-    activityKey : readonly unknown[];
-    activityPath : string;
+    // the conversation with the author (a CommentsPanel)
+    comments? : ReactNode;
+    // whose approval history to show: the item, or the proposed changes
+    historyTarget : CommentTarget;
     currentUserId : string | undefined;
 }
 
@@ -42,25 +55,30 @@ const DetailRow = ({ label, value }:DetailItem) => (
 // The right-hand review column shared by the blog and video previews:
 // status + actions, details, and the activity history.
 const ReviewPanel = ({
-    status, rejectionReason, actionNote, transitions, config, isBusy, onTransition,
-    editBlockedReason, onEdit, details, activityKey, activityPath, currentUserId,
+    status, statusBadge, extraBadges, rejectionTitle, editedAfterSubmissionAt, rejectionReason,
+    actionNote, transitions, config, isBusy, onTransition,
+    editBlockedReason, onEdit, details, comments, historyTarget, currentUserId,
 }:ReviewPanelProps) => {
     const [isActivityOpen, setIsActivityOpen] = useState(false);
-    const showRejectionReason = status === 'rejected' && Boolean(rejectionReason);
+    // sent back (the author fixes it) or rejected (final): both show the reason
+    const sentBack = status === 'changes_requested';
+    const showRejectionReason = (sentBack || status === 'rejected') && Boolean(rejectionReason);
 
   return (
     <aside className="order-first flex flex-col gap-4 tablet:order-none tablet:sticky tablet:top-0 tablet:self-start">
         {/* status + actions */}
         <section className={panelClass}>
             <h2 className={panelTitleClass}>Status</h2>
-            <div className="mt-2">
-                <BlogStatusBadge status={status} />
+            <div className="mt-2 flex flex-wrap items-center gap-2">
+                {statusBadge ?? <BlogStatusBadge status={status} />}
+                {status === 'pending' && <EditedAfterSubmissionBadge editedAt={editedAfterSubmissionAt} />}
+                {extraBadges}
             </div>
 
             {showRejectionReason && (
-                <div className="mt-3 rounded-lg border border-red-100 bg-red-50 p-3">
-                    <p className="text-xs font-semibold text-red-700">Rejection reason</p>
-                    <p className="mt-1 whitespace-pre-wrap text-sm text-red-700">{rejectionReason}</p>
+                <div className={`mt-3 rounded-lg border p-3 ${sentBack ? 'border-orange-100 bg-orange-50 text-orange-800' : 'border-red-100 bg-red-50 text-red-700'}`}>
+                    <p className="text-xs font-semibold">{rejectionTitle ?? (sentBack ? 'Changes requested' : 'Rejection reason')}</p>
+                    <p className="mt-1 whitespace-pre-wrap text-sm">{rejectionReason}</p>
                 </div>
             )}
 
@@ -88,15 +106,17 @@ const ReviewPanel = ({
                     )
                 })}
 
-                <ActionButton
-                    onClick={onEdit}
-                    disabledReason={editBlockedReason}
-                    className={actionButtonClass}
-                    enabledClassName="bg-blue-600 text-white hover:bg-blue-700"
-                    disabledClassName="cursor-not-allowed border border-gray-100 text-gray-300"
-                >
-                    Edit
-                </ActionButton>
+                {onEdit && (
+                    <ActionButton
+                        onClick={onEdit}
+                        disabledReason={editBlockedReason}
+                        className={actionButtonClass}
+                        enabledClassName="bg-blue-600 text-white hover:bg-blue-700"
+                        disabledClassName="cursor-not-allowed border border-gray-100 text-gray-300"
+                    >
+                        Edit
+                    </ActionButton>
+                )}
             </div>
         </section>
 
@@ -110,7 +130,14 @@ const ReviewPanel = ({
             </dl>
         </section>
 
-        {/* activity (fetched only when opened) */}
+        {comments && (
+            <section className={panelClass}>
+                <h2 className={panelTitleClass}>Comments</h2>
+                <div className="mt-2">{comments}</div>
+            </section>
+        )}
+
+        {/* history (fetched only when opened) */}
         <section className={panelClass}>
             <button
                 type="button"
@@ -118,13 +145,13 @@ const ReviewPanel = ({
                 aria-expanded={isActivityOpen}
                 className="flex w-full cursor-pointer items-center justify-between text-left"
             >
-                <h2 className={panelTitleClass}>Activity</h2>
+                <h2 className={panelTitleClass}>History</h2>
                 <ChevronDown size={16} className={`text-gray-400 transition ${isActivityOpen ? 'rotate-180' : ''}`} />
             </button>
 
             {isActivityOpen && (
                 <div className="mt-3 max-h-80 overflow-y-auto pr-1">
-                    <ActivityTimeline activityKey={activityKey} path={activityPath} currentUserId={currentUserId} />
+                    <HistoryTimeline target={historyTarget} currentUserId={currentUserId} />
                 </div>
             )}
         </section>

@@ -1,6 +1,12 @@
-export type BlogStatus = | "draft" | "pending" | "published" | "rejected" | "archived";
+import type { OpenRevisionSummary } from "./Revisions";
 
-export type BlogTransition = | 'submit' | 'withdraw' | 'publish' | 'reject' | 'archive' | 'restore';
+// changes_requested: back with the author to fix and resubmit; rejected: final
+export type BlogStatus = | "draft" | "pending" | "published" | "changes_requested" | "rejected" | "archived";
+
+export type BlogTransition = | 'submit' | 'withdraw' | 'publish' | 'request_changes' | 'reject' | 'archive' | 'restore';
+
+// the URL segment for a transition, e.g. request_changes -> request-changes
+export const transitionPath = (transition:BlogTransition) => transition.replace('_', '-');
 
 export interface BlogFilter{
     page?:number;
@@ -39,6 +45,10 @@ export interface Blog{
     reviewed_at : string | null;
     rejection_reason : string;
     published_at : string | null;
+    // the author changed it while in review (cleared when submitted again)
+    edited_after_submission_at : string | null;
+    // the author's proposed changes (published or archived only), if this user may see them
+    open_revision : OpenRevisionSummary | null;
     created_at : string;
     updated_at : string;
     submitted_at : string | null;

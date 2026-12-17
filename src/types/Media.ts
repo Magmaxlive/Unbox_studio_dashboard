@@ -37,3 +37,19 @@ export interface MediaFilter{
     status ? : MediaStatus;
     oredering ? : string;
 }
+
+// GET /media/<id>/usage/: where an image is used (blog covers, video thumbnails)
+export interface MediaUsageItem {
+    kind : 'blog' | 'video';
+    id : string;
+    title : string;
+    status : string;
+    field : 'cover_image' | 'thumbnail';
+}
+
+export interface MediaUsage {
+    total : number;        // every item using it
+    published : number;    // of which published
+    items : MediaUsageItem[];   // the ones you can open
+    hidden_count : number;      // the rest (e.g. someone else's draft)
+}

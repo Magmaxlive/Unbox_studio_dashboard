@@ -3,9 +3,10 @@ import type { Blog } from "../../types/Blogs"
 import BlogStatusBadge from "./BlogStatusBadge"
 import formatDate from "../../utlis/formatDate"
 import BlogCategoryBadge from "./BlogCategoryBadge"
-import { getEditBlockedReason,getDeleteBlockedReason } from "./blogPermissions"
+import { getEditPageBlockedReason,getDeleteBlockedReason } from "./blogPermissions"
 import ActionButton from "../ui/ActionButton"
 import type { AuthUser } from "../../api/auth"
+import RevisionBadge from "../revisions/RevisionBadge"
 import TableScroll from "../ui/TableScroll"
 
 interface BlogSelection {
@@ -132,7 +133,10 @@ const BlogTable = ({blogs,isAdmin,isFetching=false,selection=null,onView,onEdit,
                         {/* status */}
 
                         <td className={tdClass}>
-                            <BlogStatusBadge status={blog.status}  />
+                            <div className="flex flex-col items-start gap-1">
+                                <BlogStatusBadge status={blog.status}  />
+                                <RevisionBadge revision={blog.open_revision} />
+                            </div>
                         </td>
 
                         {/* created */}
@@ -159,7 +163,7 @@ const BlogTable = ({blogs,isAdmin,isFetching=false,selection=null,onView,onEdit,
 
                                 <ActionButton
                                  onClick={()=>onEdit(blog)}
-                                 disabledReason={getEditBlockedReason(blog,user)}
+                                 disabledReason={getEditPageBlockedReason(blog,user)}
                                   className={actionBaseClass}
                                     enabledClassName="bg-blue-600 text-white hover:bg-blue-900"
                                     disabledClassName={actionDisabledClass}

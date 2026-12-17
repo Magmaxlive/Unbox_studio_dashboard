@@ -15,10 +15,19 @@ const ACTION_DOT : Record<ContentActivityAction, string> = {
     submitted : 'bg-amber-500',
     withdrawn : 'bg-gray-400',
     published : 'bg-green-500',
+    changes_requested : 'bg-orange-500',
     rejected : 'bg-red-500',
     archived : 'bg-slate-500',
     restored : 'bg-green-500',
     deleted : 'bg-red-500',
+    image_removed : 'bg-amber-500',
+    revision_submitted : 'bg-amber-500',
+    revision_edited : 'bg-blue-500',
+    revision_withdrawn : 'bg-gray-400',
+    revision_discarded : 'bg-gray-400',
+    revision_approved : 'bg-green-500',
+    revision_changes_requested : 'bg-orange-500',
+    revision_rejected : 'bg-red-500',
 };
 
 const FIELD_LABELS : Record<string,string> = {

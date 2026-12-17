@@ -2,7 +2,7 @@ import { useState } from 'react'
 import axios from 'axios'
 import { toast } from 'sonner'
 import ConfirmDialog from '../ui/ConfirmDialog'
-import RejectDialog from './RejectDialog'
+import RejectDialog, { type ReasonMode } from './RejectDialog'
 import { handleMutationError } from '../../utlis/handleMutationError'
 import type { BlogTransition } from '../../types/Blogs'
 import type { BulkNoun } from '../bulk/bulkActions'
@@ -26,17 +26,21 @@ interface UseReviewActionsOptions {
     ) => void;
 }
 
-// Status actions for one item: confirmations, the reject flow, toasts.
+const isReasonTransition = (transition:BlogTransition) : transition is ReasonMode =>
+    transition === 'request_changes' || transition === 'reject';
+
+// Status actions for one item: confirmations, the reason dialogs, toasts.
 // `dialogs` must be rendered OUTSIDE the Modal (its panel uses a transform,
 // which would trap position:fixed children inside it).
 export function useReviewActions({item, noun, config, isPending, runMutation}:UseReviewActionsOptions) {
     const [pendingConfirm, setPendingConfirm] = useState<BlogTransition | null>(null);
-    const [isRejectOpen, setIsRejectOpen] = useState(false);
+    // which reason dialog is open: request changes or reject
+    const [reasonMode, setReasonMode] = useState<ReasonMode | null>(null);
     const [rejectErrors, setRejectErrors] = useState<Record<string, string>>({});
 
     const resetDialogs = () => {
         setPendingConfirm(null);
-        setIsRejectOpen(false);
+        setReasonMode(null);
         setRejectErrors({});
     }
 
@@ -49,7 +53,7 @@ export function useReviewActions({item, noun, config, isPending, runMutation}:Us
             onError : (error)=>{
                 const isFixable = axios.isAxiosError(error) && error.response?.status === 400;
 
-                if (transition === 'reject' && isFixable) {
+                if (isReasonTransition(transition) && isFixable) {
                     // e.g. {"reason": ...}: keep the dialog open so it can be corrected
                     handleMutationError(error, { setFieldErrors : setRejectErrors });
                     return;
@@ -63,9 +67,9 @@ export function useReviewActions({item, noun, config, isPending, runMutation}:Us
     }
 
     const handleTransitionClick = (transition:BlogTransition) => {
-        if (transition === 'reject') {
+        if (isReasonTransition(transition)) {
             setRejectErrors({});
-            setIsRejectOpen(true);
+            setReasonMode(transition);
             return;
         }
         if (config[transition].confirm) {
@@ -94,13 +98,14 @@ export function useReviewActions({item, noun, config, isPending, runMutation}:Us
             )}
 
             <RejectDialog
-                isOpen={isRejectOpen}
+                isOpen={reasonMode !== null}
+                mode={reasonMode ?? 'reject'}
                 noun={noun}
                 itemTitle={item.title}
                 isSubmitting={isPending}
                 apiFieldErrors={rejectErrors}
-                onConfirm={(reason)=>runTransition('reject', reason)}
-                onClose={()=>setIsRejectOpen(false)}
+                onConfirm={(reason)=>{ if (reasonMode) runTransition(reasonMode, reason); }}
+                onClose={()=>setReasonMode(null)}
             />
         </>
     );
@@ -109,7 +114,7 @@ export function useReviewActions({item, noun, config, isPending, runMutation}:Us
         handleTransitionClick,
         isBusy : isPending,
         // the view shouldn't close while a dialog is on top
-        isDialogOpen : Boolean(pendingConfirm) || isRejectOpen,
+        isDialogOpen : Boolean(pendingConfirm) || reasonMode !== null,
         dialogs,
     };
 }

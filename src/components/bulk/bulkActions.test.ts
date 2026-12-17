@@ -47,9 +47,9 @@ describe('getBulkModeConfig', ()=>{
         ['archive', true, ['published']],
         ['restore', true, ['archived']],
         ['category', true, ['draft', 'pending', 'published', 'archived']],
-        ['category', false, ['draft', 'rejected']],
-        ['delete', true, ['draft', 'rejected', 'archived']],
-        ['delete', false, ['draft', 'rejected']],
+        ['category', false, ['draft', 'changes_requested']],
+        ['delete', true, ['draft', 'changes_requested', 'rejected', 'archived']],
+        ['delete', false, ['draft', 'changes_requested', 'rejected']],
     ] as [BulkMode, boolean, BlogStatus[]][])('%s (admin: %s) lists %j', (mode, isAdmin, statuses)=>{
         expect(getBulkModeConfig(mode, isAdmin, BLOG_NOUN).statuses).toEqual(statuses);
     });
@@ -80,11 +80,11 @@ describe('getBulkModeConfig', ()=>{
         expect(getBulkModeConfig('category', true, BLOG_NOUN).description)
             .toBe('Select blogs to move to another category: your drafts, or any pending, published or archived blog.');
         expect(getBulkModeConfig('category', false, BLOG_NOUN).description)
-            .toBe('Select your drafts or rejected blogs to move to another category.');
+            .toBe('Select your drafts, or blogs sent back for changes, to move to another category.');
         expect(getBulkModeConfig('delete', true, VIDEO_NOUN).description)
-            .toBe('Select videos to delete permanently: your drafts, or any rejected or archived video. This cannot be undone.');
+            .toBe('Select videos to delete permanently: your drafts, or any video that was sent back, rejected or archived. This cannot be undone.');
         expect(getBulkModeConfig('delete', false, VIDEO_NOUN).description)
-            .toBe('Select your drafts or rejected videos to delete permanently. This cannot be undone.');
+            .toBe('Select your drafts, or videos sent back or rejected, to delete permanently. This cannot be undone.');
     });
 
     it('warns that delete cannot be undone, for both roles', ()=>{

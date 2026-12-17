@@ -6,7 +6,9 @@ import { useAuth } from "../../../contexts/AuthContext"
 import { useVideo } from "../../../hooks/queries/videos"
 import type { Video } from "../../../types/Videos"
 import VideoForm from "../VideoForm"
-import { getEditBlockedReason } from "../videoPermissions"
+import { canProposeChanges, getEditPageBlockedReason } from "../videoPermissions"
+import { useItemRevision } from "../../../hooks/queries/revisions"
+import type { VideoRevision } from "../../../types/Revisions"
 
 const PageMessage = ({title, children}:{title:string; children?:ReactNode}) => {
     const location = useLocation();
@@ -42,6 +44,12 @@ const VideoEditLoader = ({id}:{id:string}) => {
     const [loaded,setLoaded] = useState<Video | null>(data ?? null);
     if (data && !loaded) setLoaded(data);
 
+    // the author of a published or archived video proposes changes: load the open ones
+    const proposing = Boolean(loaded) && canProposeChanges(loaded as Video, user);
+    const revision = useItemRevision('video', id, { enabled : proposing });
+    const [loadedRevision,setLoadedRevision] = useState<VideoRevision | null | undefined>(undefined);
+    if (proposing && revision.isSuccess && loadedRevision === undefined) setLoadedRevision(revision.data as VideoRevision | null);
+
     if (!loaded) {
         if (isLoading) return <PageMessage title="Loading video ..." />
 
@@ -72,7 +80,7 @@ const VideoEditLoader = ({id}:{id:string}) => {
         return null;
     }
 
-    const blockedReason = getEditBlockedReason(loaded, user);
+    const blockedReason = getEditPageBlockedReason(loaded, user);
     if (blockedReason) {
         return (
             <PageMessage title="This video can't be edited">
@@ -81,6 +89,31 @@ const VideoEditLoader = ({id}:{id:string}) => {
                     {blockedReason}
                 </p>
             </PageMessage>
+        )
+    }
+
+    if (proposing) {
+        if (revision.isError) {
+            return (
+                <PageMessage title="Couldn't load your changes">
+                    <button
+                        type="button"
+                        onClick={()=>revision.refetch()}
+                        className="mt-4 cursor-pointer rounded-lg bg-gray-900 px-4 py-2 text-sm font-medium text-white hover:bg-gray-700"
+                    >
+                        Retry
+                    </button>
+                </PageMessage>
+            )
+        }
+        if (loadedRevision === undefined) return <PageMessage title="Loading video ..." />
+
+        return (
+            <VideoForm
+                initialVideo={loaded}
+                liveVideo={data ?? loaded}
+                proposal={{ initialRevision : loadedRevision, liveRevision : (revision.data ?? null) as VideoRevision | null }}
+            />
         )
     }
 

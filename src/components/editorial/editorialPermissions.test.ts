@@ -1,10 +1,12 @@
 import { describe, expect, it, vi } from 'vitest'
 import type { BlogStatus, BlogTransition } from '../../types/Blogs'
 import {
+    canProposeChanges,
     getActionNote,
     getAvailableTransitions,
     getDeleteBlockedReason,
     getEditBlockedReason,
+    getEditPageBlockedReason,
     type EditorialItem,
     type Viewer,
 } from './editorialPermissions'
@@ -19,14 +21,15 @@ const OTHER_ADMIN : Viewer = { id : 'a2', role : 'admin' };
 const contributorItem = (status:BlogStatus) : EditorialItem => ({ status, contributor : 'c1' });
 const adminItem = (status:BlogStatus) : EditorialItem => ({ status, contributor : 'a1' });
 
-const STATUSES : BlogStatus[] = ['draft', 'pending', 'published', 'rejected', 'archived'];
+const STATUSES : BlogStatus[] = ['draft', 'pending', 'published', 'changes_requested', 'rejected', 'archived'];
 
 // ── the exact messages (identical to apps/moderation/rules.py by design) ──
 const EDIT = {
-    pendingAuthor : 'This content is pending review. Withdraw it from review before editing.',
     authorLocked : 'Published or archived content can only be changed by an admin. Contact an admin if changes are needed.',
     noPermission : 'You do not have permission to edit this content.',
-    rejectedWithAuthor : 'Rejected content is back with its author for changes.',
+    sentBackWithAuthor : 'This content is back with its author for changes.',
+    rejectedFinalAuthor : "Rejected content is final and can't be changed. You can still delete it.",
+    rejectedFinal : "Rejected content is final and can't be changed.",
     draftAuthorOnly : 'Drafts can only be edited by their author.',
 };
 
@@ -58,13 +61,15 @@ const SCENARIOS : Scenario[] = [
         item : contributorItem,
         edit : {
             draft : null,
-            rejected : null,
-            pending : EDIT.pendingAuthor,
+            changes_requested : null,
+            rejected : EDIT.rejectedFinalAuthor,   // final: read the reason, delete it, nothing more
+            pending : null,
             published : EDIT.authorLocked,
             archived : EDIT.authorLocked,
         },
         delete : {
             draft : null,
+            changes_requested : null,
             rejected : null,
             pending : DELETE.pendingAuthor,
             published : DELETE.authorLocked,
@@ -73,7 +78,8 @@ const SCENARIOS : Scenario[] = [
         transitions : {
             draft : ['submit'],
             pending : ['withdraw'],
-            rejected : ['submit'],
+            changes_requested : ['submit'],
+            rejected : [],
             published : [],
             archived : [],
         },
@@ -86,6 +92,7 @@ const SCENARIOS : Scenario[] = [
             draft : EDIT.noPermission,
             pending : EDIT.noPermission,
             published : EDIT.noPermission,
+            changes_requested : EDIT.noPermission,
             rejected : EDIT.noPermission,
             archived : EDIT.noPermission,
         },
@@ -93,19 +100,21 @@ const SCENARIOS : Scenario[] = [
             draft : DELETE.noPermission,
             pending : DELETE.noPermission,
             published : DELETE.noPermission,
+            changes_requested : DELETE.noPermission,
             rejected : DELETE.noPermission,
             archived : DELETE.noPermission,
         },
-        transitions : { draft : [], pending : [], published : [], rejected : [], archived : [] },
+        transitions : { draft : [], pending : [], published : [], changes_requested : [], rejected : [], archived : [] },
     },
     {
         name : 'admin, own content',
         viewer : ADMIN,
         item : adminItem,
         // admins can edit their own content in any status
-        edit : { draft : null, pending : null, published : null, rejected : null, archived : null },
+        edit : { draft : null, pending : null, published : null, changes_requested : null, rejected : null, archived : null },
         delete : {
             draft : null,
+            changes_requested : null,
             rejected : null,
             archived : null,
             pending : DELETE.pendingAuthor,
@@ -114,8 +123,9 @@ const SCENARIOS : Scenario[] = [
         transitions : {
             // an admin may publish their own draft directly
             draft : ['submit', 'publish'],
-            pending : ['withdraw', 'publish', 'reject'],
-            rejected : ['submit'],
+            pending : ['withdraw', 'publish', 'request_changes', 'reject'],
+            changes_requested : ['submit'],
+            rejected : [],
             published : ['archive'],
             archived : ['restore'],
         },
@@ -128,10 +138,12 @@ const SCENARIOS : Scenario[] = [
             pending : null,
             published : null,
             archived : null,
-            rejected : EDIT.rejectedWithAuthor,
+            changes_requested : EDIT.sentBackWithAuthor,
+            rejected : EDIT.rejectedFinal,
             draft : EDIT.draftAuthorOnly,
         },
         delete : {
+            changes_requested : null,
             rejected : null,
             archived : null,
             published : DELETE.mustArchive,
@@ -141,7 +153,8 @@ const SCENARIOS : Scenario[] = [
         transitions : {
             // drafts are private to their author: nothing to do with someone else's draft
             draft : [],
-            pending : ['publish', 'reject'],
+            pending : ['publish', 'request_changes', 'reject'],
+            changes_requested : [],
             rejected : [],
             published : ['archive'],
             archived : ['restore'],
@@ -155,6 +168,7 @@ const SCENARIOS : Scenario[] = [
             draft : EDIT.noPermission,
             pending : EDIT.noPermission,
             published : EDIT.noPermission,
+            changes_requested : EDIT.noPermission,
             rejected : EDIT.noPermission,
             archived : EDIT.noPermission,
         },
@@ -162,10 +176,11 @@ const SCENARIOS : Scenario[] = [
             draft : DELETE.noPermission,
             pending : DELETE.noPermission,
             published : DELETE.noPermission,
+            changes_requested : DELETE.noPermission,
             rejected : DELETE.noPermission,
             archived : DELETE.noPermission,
         },
-        transitions : { draft : [], pending : [], published : [], rejected : [], archived : [] },
+        transitions : { draft : [], pending : [], published : [], changes_requested : [], rejected : [], archived : [] },
     },
 ];
 
@@ -192,16 +207,16 @@ describe.each(SCENARIOS)('$name', (scenario)=>{
 });
 
 describe('getAvailableTransitions', ()=>{
-    it('keeps a fixed order: submit, withdraw, publish, reject, archive, restore', ()=>{
-        expect(transitionsOf(adminItem('pending'), ADMIN)).toEqual(['withdraw', 'publish', 'reject']);
+    it('keeps a fixed order: submit, withdraw, publish, request changes, reject, archive, restore', ()=>{
+        expect(transitionsOf(adminItem('pending'), ADMIN)).toEqual(['withdraw', 'publish', 'request_changes', 'reject']);
     });
 
     it('marks submit and publish disabled while the item is incomplete', ()=>{
         const item = adminItem('draft');
-        const result = getAvailableTransitions(item, ADMIN, ()=>'Add a thumbnail before submitting.');
+        const result = getAvailableTransitions(item, ADMIN, (_item, action)=>`Add a thumbnail before ${action}.`);
         expect(result).toEqual([
             { transition : 'submit', disabledReason : 'Add a thumbnail before submitting.' },
-            { transition : 'publish', disabledReason : 'Add a thumbnail before submitting.' },
+            { transition : 'publish', disabledReason : 'Add a thumbnail before publishing.' },
         ]);
     });
 
@@ -210,6 +225,7 @@ describe('getAvailableTransitions', ()=>{
         const pending = getAvailableTransitions(contributorItem('pending'), OTHER_ADMIN, incomplete);
         expect(pending).toEqual([
             { transition : 'publish', disabledReason : 'Incomplete' },
+            { transition : 'request_changes', disabledReason : null },
             { transition : 'reject', disabledReason : null },
         ]);
         expect(getAvailableTransitions(contributorItem('published'), OTHER_ADMIN, incomplete))
@@ -222,7 +238,7 @@ describe('getAvailableTransitions', ()=>{
         const check = vi.fn(()=>null);
         const item = { ...contributorItem('draft'), title : 'My video' };
         getAvailableTransitions(item, CONTRIBUTOR, check);
-        expect(check).toHaveBeenCalledWith(item);
+        expect(check).toHaveBeenCalledWith(item, 'submitting');
     });
 
     it('asks for completeness only when submit or publish applies', ()=>{
@@ -238,13 +254,16 @@ describe('getActionNote', ()=>{
         expect(getActionNote(contributorItem('archived'), OTHER_ADMIN)).toBeNull();
     });
 
-    it("gives the author of pending content one combined note", ()=>{
-        expect(getActionNote(contributorItem('pending'), CONTRIBUTOR))
-            .toBe('This content is pending review. Withdraw it from review to edit or delete it.');
+    it('tells the author of pending content they can edit but must withdraw to delete', ()=>{
+        expect(getActionNote(contributorItem('pending'), CONTRIBUTOR)).toBe(DELETE.pendingAuthor);
+    });
+
+    it('tells the author of published content only why they cannot delete it (they can propose changes)', ()=>{
+        expect(getActionNote(contributorItem('published'), CONTRIBUTOR)).toBe(DELETE.authorLocked);
+        expect(getActionNote(contributorItem('archived'), CONTRIBUTOR)).toBe(DELETE.authorLocked);
     });
 
     it('prefers the edit reason when both are blocked', ()=>{
-        expect(getActionNote(contributorItem('published'), CONTRIBUTOR)).toBe(EDIT.authorLocked);
         expect(getActionNote(contributorItem('draft'), OTHER_ADMIN)).toBe(EDIT.draftAuthorOnly);
         expect(getActionNote(contributorItem('draft'), OTHER_CONTRIBUTOR)).toBe(EDIT.noPermission);
     });
@@ -256,6 +275,47 @@ describe('getActionNote', ()=>{
     });
 
     it('gives the edit reason when only edit is blocked', ()=>{
-        expect(getActionNote(contributorItem('rejected'), OTHER_ADMIN)).toBe(EDIT.rejectedWithAuthor);
+        expect(getActionNote(contributorItem('changes_requested'), OTHER_ADMIN)).toBe(EDIT.sentBackWithAuthor);
+        expect(getActionNote(contributorItem('rejected'), OTHER_ADMIN)).toBe(EDIT.rejectedFinal);
+    });
+
+    it('tells the author a rejection is final but they can delete it', ()=>{
+        expect(getActionNote(contributorItem('rejected'), CONTRIBUTOR)).toBe(EDIT.rejectedFinalAuthor);
+    });
+});
+
+// Mirrors apps/revisions/services.get_propose_denial()
+describe('canProposeChanges', ()=>{
+    it('lets the author propose changes to published or archived content only', ()=>{
+        const allowed = STATUSES.filter((status)=>canProposeChanges(contributorItem(status), CONTRIBUTOR));
+        expect(allowed).toEqual(['published', 'archived']);
+    });
+
+    it('is never for admins (they edit directly) or other people', ()=>{
+        for (const status of STATUSES) {
+            expect(canProposeChanges(adminItem(status), ADMIN)).toBe(false);
+            expect(canProposeChanges(contributorItem(status), OTHER_ADMIN)).toBe(false);
+            expect(canProposeChanges(contributorItem(status), OTHER_CONTRIBUTOR)).toBe(false);
+        }
+        expect(canProposeChanges(contributorItem('published'), null)).toBe(false);
+    });
+});
+
+describe('getEditPageBlockedReason', ()=>{
+    it('opens the edit page for the author of published or archived content', ()=>{
+        expect(getEditBlockedReason(contributorItem('published'), CONTRIBUTOR)).toBe(EDIT.authorLocked);
+        expect(getEditPageBlockedReason(contributorItem('published'), CONTRIBUTOR)).toBeNull();
+        expect(getEditPageBlockedReason(contributorItem('archived'), CONTRIBUTOR)).toBeNull();
+    });
+
+    it('is otherwise the same as getEditBlockedReason', ()=>{
+        const viewers = [CONTRIBUTOR, OTHER_CONTRIBUTOR, ADMIN, OTHER_ADMIN];
+        for (const viewer of viewers) {
+            for (const status of STATUSES) {
+                const item = contributorItem(status);
+                if (canProposeChanges(item, viewer)) continue;
+                expect(getEditPageBlockedReason(item, viewer)).toBe(getEditBlockedReason(item, viewer));
+            }
+        }
     });
 });

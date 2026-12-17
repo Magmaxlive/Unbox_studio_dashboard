@@ -43,6 +43,8 @@ export function useBlog(id:string){
         queryKey : blogKeys.detail(id),
         queryFn : ()=> retrieveBlog(id),
         enabled : !!id,
+        // in review: its author may edit it, or an admin publish it, meanwhile
+        refetchInterval : (query) => query.state.data?.status === 'pending' ? 30_000 : false,
     })
 }
 
@@ -77,6 +79,7 @@ export function useUpdateBlog(){
     return useMutation({
         mutationFn : ({id,data}:{id:string,data:Partial<BlogPayload>}) => updateBlog(id,data),
         onSuccess : (_,variables) => {
+            queryClient.invalidateQueries({ queryKey : ['history'] });   // a new history entry
             queryClient.invalidateQueries({
                 queryKey : blogKeys.lists(),
             });
@@ -117,6 +120,7 @@ export function useBlogTransition(){
         mutationFn : ({id,transition,reason}:{id:string,transition:BlogTransition,reason?:string}) =>
             transitionBlog(id,transition,reason),
         onSuccess : (updatedBlog) => {
+            queryClient.invalidateQueries({ queryKey : ['history'] });   // a new history entry
             // the response is the updated blog: store it, no refetch needed
             queryClient.setQueryData(blogKeys.detail(updatedBlog.id),updatedBlog);
 
@@ -158,6 +162,7 @@ export function useBlogBulkAction(){
             ? bulkBlogCategory(ids,category ?? '')
             : bulkBlogAction(mode,ids),
         onSettled : (result,_error,{mode}) => {
+            queryClient.invalidateQueries({ queryKey : ['history'] });   // a new history entry
             // statuses / categories changed: refresh lists and any open details
             queryClient.invalidateQueries({queryKey : blogKeys.lists()});
             queryClient.invalidateQueries({queryKey:blogKeys.details()});

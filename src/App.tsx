@@ -23,6 +23,7 @@ import ResetPasswordPage from './components/auth/pages/ResetPasswordPage'
 import SettingsPage from './components/settings/page/SettingsPage'
 import ConfirmEmailChangePage from './components/auth/pages/ConfirmEmailChangePage'
 import NotificationsPage from './components/notifications/pages/NotificationPage'
+import FeaturedPage from './components/featured/pages/FeaturedPage'
 
 
 const router = createBrowserRouter(
@@ -70,6 +71,7 @@ const router = createBrowserRouter(
                   dashboard pages keeps the layout (and a running tour) mounted. */}
               <Route element={<ProtectedRoutes allowedRoles={['admin']}/>}>
                 <Route path='/admin/review'  element={<ReviewPage/>} />
+                <Route path='/admin/featured'  element={<FeaturedPage/>} />
               </Route>
 
               {/* super admin only : user management */}

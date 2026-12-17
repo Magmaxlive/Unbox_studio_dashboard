@@ -56,7 +56,9 @@ export function useVideo(id:string | undefined){
         enabled : Boolean(id),
         refetchInterval : (query) => {
             const video = query.state.data;
-            return video && isProcessing(video) ? 10_000 : false;
+            if (video && isProcessing(video)) return 10_000;
+            // in review: its author may edit it, or an admin publish it, meanwhile
+            return video?.status === 'pending' ? 30_000 : false;
         },
     });
 }
@@ -78,6 +80,7 @@ export function useUpdateVideo(){
     return useMutation({
         mutationFn : ({id, data}:{id:string, data:Partial<VideoPayload>}) => updateVideo(id, data),
         onSuccess : (video) => {
+            queryClient.invalidateQueries({ queryKey : ['history'] });   // a new history entry
             queryClient.setQueryData(videoKeys.detail(video.id), video);
             queryClient.invalidateQueries({ queryKey : videoKeys.lists() });
         },
@@ -102,6 +105,7 @@ export function useVideoTransition(){
         mutationFn : ({id, transition, reason}:{id:string, transition:VideoTransition, reason?:string}) =>
             transitionVideo(id, transition, reason),
         onSuccess : (video) => {
+            queryClient.invalidateQueries({ queryKey : ['history'] });   // a new history entry
             queryClient.setQueryData(videoKeys.detail(video.id), video);
         },
         onSettled : (_data, _error, {id}) => {
@@ -121,6 +125,7 @@ export function useVideoBulkAction(){
                 ? bulkVideoCategory(ids, category ?? '')
                 : bulkVideoAction(mode, ids),
         onSettled : (result, _error, {mode}) => {
+            queryClient.invalidateQueries({ queryKey : ['history'] });   // a new history entry
             queryClient.invalidateQueries({ queryKey : videoKeys.lists() });
             queryClient.invalidateQueries({ queryKey : videoKeys.details() });
             if (mode === 'delete') {

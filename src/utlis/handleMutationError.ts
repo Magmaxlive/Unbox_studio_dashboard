@@ -67,7 +67,7 @@ export const handleMutationError = (
     }
 
     // Permission errors: prefer the backend's reason
-    // (e.g. "Only draft or rejected content can be deleted.")
+    // (e.g. "Drafts can only be deleted by their author.")
     if (status === 403) {
       toast.error(
         getDetailMessage(data) ?? "You don't have permission to perform this action."

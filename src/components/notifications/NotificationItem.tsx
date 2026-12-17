@@ -1,15 +1,18 @@
-import { AlertTriangle, CheckCircle, Inbox, Pencil, Trash2, UserPlus, XCircle } from 'lucide-react'
+import { AlertTriangle, CheckCircle, ImageOff, Inbox, MessageSquare, Pencil, RotateCcw, Trash2, UserPlus, XCircle } from 'lucide-react'
 import type { AppNotification,NotificationKind } from "../../types/Notifications"
 import { formatWaiting } from "../../utlis/formatWaiting"
 
 const KIND_STYLE : Record<NotificationKind,{ icon : typeof CheckCircle; className : string }> = {
     published : { icon : CheckCircle, className : 'bg-green-50 text-green-600' },
+    changes_requested : { icon : RotateCcw, className : 'bg-orange-50 text-orange-600' },
     rejected : { icon : XCircle, className : 'bg-red-50 text-red-600' },
     edited : { icon : Pencil, className : 'bg-blue-50 text-blue-600' },
     deleted : { icon : Trash2, className : 'bg-gray-100 text-gray-500' },
     video_failed : { icon : AlertTriangle, className : 'bg-amber-50 text-amber-600' },
     submitted : { icon : Inbox, className : 'bg-violet-50 text-violet-600' },
     new_application : { icon : UserPlus, className : 'bg-amber-50 text-amber-600' },
+    image_removed : { icon : ImageOff, className : 'bg-amber-50 text-amber-600' },
+    comment : { icon : MessageSquare, className : 'bg-blue-50 text-blue-600' },
 };
 
 const timeAgo = (iso:string) => {

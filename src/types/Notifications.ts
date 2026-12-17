@@ -1,6 +1,6 @@
 export type NotificationKind =
-    | 'published' | 'rejected' | 'edited' | 'deleted' | 'video_failed'
-    | 'submitted' | 'new_application';
+    | 'published' | 'changes_requested' | 'rejected' | 'edited' | 'deleted' | 'video_failed'
+    | 'submitted' | 'new_application' | 'image_removed' | 'comment';
     
 export interface AppNotification {
     id : string;

@@ -21,13 +21,18 @@ export const BLOG_STATUS_CONFIG : Record<BlogStatus,BlogStatusConfig> = {
         className : 'bg-green-50 text-green-700'
     },
 
+    changes_requested : {
+        label : 'Changes requested',
+        className : 'bg-orange-50 text-orange-700'
+    },
+
     rejected : {
         label : 'Rejected',
         className : 'bg-red-50 text-red-700'
     },
 
     archived : {
-        label : 'Archieved',
+        label : 'Archived',
         className : 'bg-slate-100 text-slate-500'
     }
 }

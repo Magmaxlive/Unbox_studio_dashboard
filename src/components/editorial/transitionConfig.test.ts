@@ -3,7 +3,7 @@ import type { BlogTransition } from '../../types/Blogs'
 import { BLOG_NOUN, VIDEO_NOUN } from '../bulk/bulkActions'
 import { buildTransitionConfig } from './transitionConfig'
 
-const TRANSITIONS : BlogTransition[] = ['submit', 'withdraw', 'publish', 'reject', 'archive', 'restore'];
+const TRANSITIONS : BlogTransition[] = ['submit', 'withdraw', 'publish', 'request_changes', 'reject', 'archive', 'restore'];
 
 describe('buildTransitionConfig', ()=>{
     it('covers every transition, and nothing else', ()=>{
@@ -13,7 +13,7 @@ describe('buildTransitionConfig', ()=>{
     it('uses the same labels for every content type', ()=>{
         const labels = (map:ReturnType<typeof buildTransitionConfig>) =>
             TRANSITIONS.map((transition)=>map[transition].label);
-        const expected = ['Submit for review', 'Withdraw', 'Publish', 'Reject', 'Archive', 'Restore'];
+        const expected = ['Submit for review', 'Withdraw', 'Publish', 'Request changes', 'Reject', 'Archive', 'Restore'];
 
         expect(labels(buildTransitionConfig(BLOG_NOUN))).toEqual(expected);
         expect(labels(buildTransitionConfig(VIDEO_NOUN))).toEqual(expected);
@@ -23,6 +23,7 @@ describe('buildTransitionConfig', ()=>{
         ['submit', 'Video submitted for review'],
         ['withdraw', 'Video withdrawn from review'],
         ['publish', 'Video published'],
+        ['request_changes', 'Video sent back to the author'],
         ['reject', 'Video rejected'],
         ['archive', 'Video archived'],
         ['restore', 'Video restored'],
@@ -53,7 +54,8 @@ describe('buildTransitionConfig', ()=>{
         });
     });
 
-    it('has no generic confirm for reject: its own dialog collects the required reason', ()=>{
+    it('has no generic confirm for request changes or reject: their own dialog collects the required reason', ()=>{
+        expect(buildTransitionConfig(BLOG_NOUN).request_changes.confirm).toBeUndefined();
         expect(buildTransitionConfig(BLOG_NOUN).reject.confirm).toBeUndefined();
     });
 

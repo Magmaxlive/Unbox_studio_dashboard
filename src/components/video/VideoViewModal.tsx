@@ -1,4 +1,5 @@
 import Modal from '../ui/Modal'
+import CommentsPanel from '../comments/CommentsPanel'
 import type { AuthUser } from '../../api/auth'
 import type { Video } from '../../types/Videos'
 import { PROVIDER_LABELS } from '../../types/Videos'
@@ -8,9 +9,10 @@ import { useReviewActions } from '../editorial/useReviewActions'
 import VideoPlayer from './VideoPlayer'
 import { formatDuration } from '../../utlis/formatDuration'
 import formatDate from '../../utlis/formatDate'
-import { useVideo, useVideoTransition, videoKeys } from '../../hooks/queries/videos'
-import { getAvailableTransitions, getEditBlockedReason, getVideoActionNote } from './videoPermissions'
+import { useVideo, useVideoTransition } from '../../hooks/queries/videos'
+import { getAvailableTransitions, getEditPageBlockedReason, getVideoActionNote } from './videoPermissions'
 import { VIDEO_NOUN } from '../bulk/bulkActions'
+import RevisionBadge from '../revisions/RevisionBadge'
 import { VIDEO_TRANSITION_CONFIG } from './videoTransitions'
 
 interface VideoViewModalProps {
@@ -108,18 +110,23 @@ const VideoViewModal = ({video, user, isAdmin, onClose, onEdit}:VideoViewModalPr
 
                 <ReviewPanel
                     status={current.status}
+                    editedAfterSubmissionAt={current.edited_after_submission_at}
+                    extraBadges={<RevisionBadge revision={current.open_revision} />}
                     rejectionReason={current.rejection_reason}
                     actionNote={getVideoActionNote(current, user)}
                     transitions={getAvailableTransitions(current, user)}
                     config={VIDEO_TRANSITION_CONFIG}
                     isBusy={review.isBusy}
                     onTransition={review.handleTransitionClick}
-                    editBlockedReason={getEditBlockedReason(current, user)}
+                    editBlockedReason={getEditPageBlockedReason(current, user)}
                     onEdit={()=>onEdit(current)}
                     details={details}
-                    activityKey={videoKeys.activity(current.id)}
-                    activityPath={`/videos/${current.id}/activity/`}
+                    historyTarget={{ kind : 'video', id : current.id }}
                     currentUserId={user?.id}
+                    // a draft has nobody else to talk to: admins can't see it
+                    comments={current.status === 'draft' ? undefined : (
+                        <CommentsPanel target={{ kind : 'video', id : current.id }} isAdmin={user?.role === 'admin'} />
+                    )}
                 />
             </div>
         </Modal>

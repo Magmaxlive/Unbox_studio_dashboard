@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
-import { CheckCircle, FileText, Film, Search, X } from 'lucide-react'
+import { CheckCircle, FileText, Film, GitPullRequestArrow, Search, X } from 'lucide-react'
 import { useAuth } from '../../../contexts/AuthContext'
 import { useReviewQueue, type ReviewItem, type ReviewType } from '../../../hooks/queries/reviews'
 import { useCategoryOptions } from '../../../hooks/queries/categories'
@@ -19,22 +19,56 @@ import { useBlog } from '../../../hooks/queries/blogs'
 import { useVideo } from '../../../hooks/queries/videos'
 import TableScroll from '../../ui/TableScroll'
 import { TOUR_TARGETS } from '../../tour/tourSteps'
+import EditedAfterSubmissionBadge from '../../editorial/EditedAfterSubmissionBadge'
+import RevisionReviewModal from '../../revisions/RevisionReviewModal'
+import { useRevision } from '../../../hooks/queries/revisions'
+import type { Revision } from '../../../types/Revisions'
 
 
 const OVERDUE_DAYS = 3;
-const TYPES : ReviewType[] = ['all', 'blog', 'video'];
+const TYPES : ReviewType[] = ['all', 'blog', 'video', 'revision'];
 const SLUG_PATTERN = /^[-a-zA-Z0-9_]+$/;
 
-const TAB_LABELS : Record<ReviewType, string> = { all : 'All', blog : 'Blogs', video : 'Videos' };
+const TAB_LABELS : Record<ReviewType, string> = { all : 'All', blog : 'Blogs', video : 'Videos', revision : 'Changes' };
 
 const thClass = "px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-gray-500"
 const tdClass = "px-4 py-3 align-middle"
 const controlClass = 'h-10 rounded-lg border border-gray-200 bg-white text-sm text-gray-700 outline-none transition hover:border-gray-300 focus:border-gray-900'
 
-const thumbnailOf = (entry:ReviewItem) =>
-    entry.kind === 'blog'
-        ? entry.item.cover_image_detail?.thumbnail_url ?? null
-        : entry.item.thumbnail_detail?.thumbnail_url ?? entry.item.media?.poster_url ?? null;
+const thumbnailOf = (entry:ReviewItem) => {
+    switch (entry.kind) {
+        case 'blog': return entry.item.cover_image_detail?.thumbnail_url ?? null;
+        case 'video': return entry.item.thumbnail_detail?.thumbnail_url ?? entry.item.media?.poster_url ?? null;
+        default: {
+            // proposed changes: the image they'd have
+            const values = entry.item.values;
+            const image = 'cover_image_detail' in values ? values.cover_image_detail : values.thumbnail_detail;
+            return image?.thumbnail_url ?? null;
+        }
+    }
+}
+
+// what the row shows, for items and proposed changes alike
+const rowOf = (entry:ReviewItem) => {
+    if (entry.kind === 'blog' || entry.kind === 'video') {
+        return {
+            title : entry.item.title,
+            contributor : entry.item.contributor_name,
+            category : entry.item.category_detail,
+            editedAt : entry.item.edited_after_submission_at,
+            typeLabel : entry.kind === 'blog' ? 'Blog' : 'Video',
+            Icon : entry.kind === 'blog' ? FileText : Film,
+        };
+    }
+    return {
+        title : entry.item.item.title,
+        contributor : entry.item.author_name,
+        category : entry.item.values.category_detail,
+        editedAt : entry.item.edited_after_submission_at,
+        typeLabel : `Changes to a ${entry.kind === 'blog_revision' ? 'blog' : 'video'}`,
+        Icon : GitPullRequestArrow,
+    };
+}
 
 
 const ReviewPage = () => {
@@ -99,34 +133,40 @@ const ReviewPage = () => {
     // ── modals ──
     const [blogToView, setBlogToView] = useState<Blog | null>(null);
     const [videoToView, setVideoToView] = useState<Video | null>(null);
+    const [revisionToView, setRevisionToView] = useState<Revision | null>(null);
 
-        // ?view=video:<id> or ?view=blog:<id> (from a notification): open that preview
+    // ?view=video:<id>, ?view=blog:<id> or ?view=revision:<id> (from a notification): open that preview
     const viewParam = searchParams.get('view') ?? '';
     const [viewKind, viewId] = viewParam.split(':');
     const linkedBlog = useBlog(viewKind === 'blog' ? viewId : '');
     const linkedVideo = useVideo(viewKind === 'video' ? viewId : undefined);
+    const linkedRevision = useRevision(viewKind === 'revision' ? viewId : '');
 
     // open it once it loads (and again if the link changes), during render.
     // Starts empty so an item already in the cache opens on the first render.
-    const [linkedShown,setLinkedShown] = useState<{ blog? : Blog, video? : Video, viewParam : string } | null>(null);
+    const [linkedShown,setLinkedShown] = useState<{ blog? : Blog, video? : Video, revision? : Revision, viewParam : string } | null>(null);
     if (
         linkedShown?.blog !== linkedBlog.data
         || linkedShown?.video !== linkedVideo.data
+        || linkedShown?.revision !== linkedRevision.data
         || linkedShown?.viewParam !== viewParam
     ) {
-        setLinkedShown({ blog : linkedBlog.data, video : linkedVideo.data, viewParam });
+        setLinkedShown({ blog : linkedBlog.data, video : linkedVideo.data, revision : linkedRevision.data, viewParam });
         if (viewKind === 'blog' && linkedBlog.data?.id === viewId) setBlogToView(linkedBlog.data);
         if (viewKind === 'video' && linkedVideo.data?.id === viewId) setVideoToView(linkedVideo.data);
+        if (viewKind === 'revision' && linkedRevision.data?.id === viewId) setRevisionToView(linkedRevision.data);
     }
 
     useEffect(()=>{
-        const failed = (viewKind === 'blog' && linkedBlog.isError) || (viewKind === 'video' && linkedVideo.isError);
+        const failed = (viewKind === 'blog' && linkedBlog.isError)
+            || (viewKind === 'video' && linkedVideo.isError)
+            || (viewKind === 'revision' && linkedRevision.isError);
         if (failed) {
             toast.error('That item is no longer available.');
             updateParams({ view : null }, { resetPage : false, replace : true });
         }
         // eslint-disable-next-line react-hooks/exhaustive-deps
-    },[linkedBlog.isError, linkedVideo.isError, viewKind])
+    },[linkedBlog.isError, linkedVideo.isError, linkedRevision.isError, viewKind])
 
     const closeBlogView = () => {
         setBlogToView(null);
@@ -136,10 +176,15 @@ const ReviewPage = () => {
         setVideoToView(null);
         if (viewParam) updateParams({ view : null }, { resetPage : false, replace : true });
     }
+    const closeRevisionView = () => {
+        setRevisionToView(null);
+        if (viewParam) updateParams({ view : null }, { resetPage : false, replace : true });
+    }
 
     const openItem = (entry:ReviewItem) => {
         if (entry.kind === 'blog') setBlogToView(entry.item);
-        else setVideoToView(entry.item);
+        else if (entry.kind === 'video') setVideoToView(entry.item);
+        else setRevisionToView(entry.item);
     }
 
     // editing from here comes back here, to the same filtered view
@@ -206,7 +251,8 @@ const ReviewPage = () => {
                         {queue.items.map((entry)=>{
                             const image = thumbnailOf(entry);
                             const overdue = waitingDays(entry.submittedAt) >= OVERDUE_DAYS;
-                            const Icon = entry.kind === 'blog' ? FileText : Film;
+                            const row = rowOf(entry);
+                            const Icon = row.Icon;
 
                             return (
                                 <tr
@@ -222,18 +268,21 @@ const ReviewPage = () => {
                                                     : <Icon size={18} />}
                                             </div>
                                             <div className="min-w-0">
-                                                <p className="line-clamp-1 font-medium text-gray-900">{entry.item.title}</p>
-                                                <p className="mt-0.5 flex items-center gap-1 text-xs text-gray-500">
-                                                    <Icon size={12} /> {entry.kind === 'blog' ? 'Blog' : 'Video'}
+                                                <p className="line-clamp-1 font-medium text-gray-900">{row.title}</p>
+                                                <p className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-gray-500">
+                                                    <span className="flex items-center gap-1">
+                                                        <Icon size={12} /> {row.typeLabel}
+                                                    </span>
+                                                    <EditedAfterSubmissionBadge editedAt={row.editedAt} />
                                                 </p>
                                             </div>
                                         </div>
                                     </td>
                                     <td className={tdClass}>
-                                        <span className="whitespace-nowrap capitalize text-gray-700">{entry.item.contributor_name}</span>
+                                        <span className="whitespace-nowrap capitalize text-gray-700">{row.contributor}</span>
                                     </td>
                                     <td className={tdClass}>
-                                        <BlogCategoryBadge category={entry.item.category_detail} />
+                                        <BlogCategoryBadge category={row.category} />
                                     </td>
                                     <td className={tdClass}>
                                         <time
@@ -266,7 +315,7 @@ const ReviewPage = () => {
     <div className="flex min-w-0 flex-col gap-6">
         <div>
             <h1 className="text-2xl font-bold sm:text-3xl">Review</h1>
-            <p className="mt-1 text-sm text-gray-500">Pending blogs and videos, oldest first.</p>
+            <p className="mt-1 text-sm text-gray-500">Pending blogs and videos, and changes to published ones, oldest first.</p>
         </div>
 
         {/* type tabs with counts */}
@@ -363,6 +412,14 @@ const ReviewPage = () => {
                 isAdmin
                 onClose={closeVideoView}
                 onEdit={editVideo}
+            />
+        )}
+
+        {revisionToView && (
+            <RevisionReviewModal
+                revision={revisionToView}
+                user={user}
+                onClose={closeRevisionView}
             />
         )}
     </div>

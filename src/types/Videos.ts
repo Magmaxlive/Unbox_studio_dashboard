@@ -1,4 +1,5 @@
 import type { Blog,BlogStatus,BlogTransition } from "./Blogs";
+import type { OpenRevisionSummary } from "./Revisions";
 
 // Same shapes as blogs (category summary, image summary): reuse their types.
 type CategoryDetail = Blog['category_detail'];
@@ -58,6 +59,13 @@ export interface Video {
     reviewed_at : string | null;
     rejection_reason : string;
     published_at : string | null;
+    // the author changed it while in review (cleared when submitted again)
+    edited_after_submission_at : string | null;
+    // on the public home page (admins set it; see the Featured page)
+    is_featured : boolean;
+    featured_until : string | null;
+    // the author's proposed changes (published or archived only), if this user may see them
+    open_revision : OpenRevisionSummary | null;
     created_at : string;
     updated_at : string;
 }

@@ -1,6 +1,6 @@
 import api from "./axios";
 import type { Paginated,Video,VideoFilter,VideoPayload,VideoTransition } from "../types/Videos";
-import type { BlogBulkAction,BulkResult } from "../types/Blogs";
+import { transitionPath, type BlogBulkAction,type BulkResult } from "../types/Blogs";
 
 
 export async function getVideos(filters:VideoFilter = {}) : Promise<Paginated<Video>> {
@@ -28,7 +28,13 @@ export async function deleteVideo(id:string) : Promise<void> {
 }
 
 export async function transitionVideo(id:string,transition:VideoTransition,reason?:string) : Promise<Video> {
-    const response = await api.post<Video>(`/videos/${id}/${transition}/`,reason ? {reason} : {});
+    const response = await api.post<Video>(`/videos/${id}/${transitionPath(transition)}/`,reason ? {reason} : {});
+    return response.data;
+}
+
+// forget a replacement file that failed processing (the current file stays)
+export async function discardFailedVideoFile(id:string) : Promise<Video> {
+    const response = await api.post<Video>(`/videos/${id}/pending-media/discard/`);
     return response.data;
 }
 

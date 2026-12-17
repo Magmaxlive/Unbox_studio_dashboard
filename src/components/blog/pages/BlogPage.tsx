@@ -29,7 +29,7 @@ const PAGE_SIZE = 12;
 const BULK_PAGE_SIZE = 20;
 
 // URL values can be edited by hand or come from old bookmarks: validate them.
-const BLOG_STATUSES : BlogStatus[] = ['draft', 'pending', 'published', 'rejected', 'archived'];
+const BLOG_STATUSES : BlogStatus[] = ['draft', 'pending', 'published', 'changes_requested', 'rejected', 'archived'];
 const SLUG_PATTERN = /^[-a-zA-Z0-9_]+$/;   // Django SlugField characters
 const DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
 

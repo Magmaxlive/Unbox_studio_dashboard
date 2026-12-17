@@ -12,6 +12,13 @@ import { formatWaiting } from '../../utlis/formatWaiting'
 import { REVIEW_PATH } from '../../constants/routes'
 import type { AttentionItem } from '../../types/Dashboard'
 import type { AppNotification } from '../../types/Notifications'
+
+const REVIEW_KIND_LABELS = {
+    blog : 'Blog',
+    video : 'Video',
+    blog_revision : 'Changes to a blog',
+    video_revision : 'Changes to a video',
+} as const;
 import { TOUR_TARGETS } from '../tour/tourSteps'
 
 const ago = (iso:string) => { const t = formatWaiting(iso); return t === 'just now' ? t : `${t} ago`; };
@@ -52,7 +59,7 @@ const EmptyState = ({ icon, title, text }:{ icon : ReactNode; title : string; te
 )
 
 const ISSUE : Record<AttentionItem['issue'], { label : string; icon : typeof XCircle; className : string; action : string }> = {
-    rejected : { label : 'Needs changes', icon : XCircle, className : 'bg-red-50 text-red-600', action : 'Fix' },
+    changes_requested : { label : 'Needs changes', icon : XCircle, className : 'bg-orange-50 text-orange-600', action : 'Fix' },
     upload_failed : { label : 'Upload failed', icon : AlertTriangle, className : 'bg-amber-50 text-amber-600', action : 'Fix' },
     draft : { label : 'Draft', icon : Pencil, className : 'bg-gray-100 text-gray-600', action : 'Continue' },
 };
@@ -155,11 +162,11 @@ const DashboardPage = () => {
                                     <div className="min-w-0">
                                         <p className="truncate font-medium text-ink">{item.title}</p>
                                         <p className="text-xs text-gray-500">
-                                            {item.kind === 'blog' ? 'Blog' : 'Video'} · {item.contributor_name} · {ago(item.submitted_at)}
+                                            {REVIEW_KIND_LABELS[item.kind]} · {item.contributor_name} · {ago(item.submitted_at)}
                                         </p>
                                     </div>
                                     <Link
-                                        to={`${REVIEW_PATH}?view=${item.kind}:${item.id}`}
+                                        to={`${REVIEW_PATH}?view=${item.kind.endsWith('_revision') ? 'revision' : item.kind}:${item.id}`}
                                         className="shrink-0 rounded-lg bg-violet px-3 py-1.5 text-sm font-semibold text-white hover:bg-violet-deep"
                                     >
                                         Review

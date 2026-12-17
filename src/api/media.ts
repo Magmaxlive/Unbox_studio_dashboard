@@ -1,13 +1,15 @@
 import axios from "axios";
 import api from "./axios";
 import type { PaginatedResponse } from "../types/PaginatedResponse";
-import type { ImageUploadResponse,MediaAsset,MediaFilter,PresignedUpload } from "../types/Media";
+import type { ImageUploadResponse,MediaAsset,MediaFilter,MediaUsage,PresignedUpload } from "../types/Media";
 
 export interface VideoUploadStartPayload {
     video : string;
     file_name : string;
     file_size : number;
     mime_type : string;
+    // a new file for the author's proposed changes: never live before approval
+    revision? : string;
 }
 
 export interface VideoUploadStartResponse {
@@ -73,6 +75,17 @@ export async function retriveMediaAsset(id:string) : Promise<MediaAsset> {
 export async function updateMediaAsset(id:string,data:{alt_text:string}) : Promise<MediaAsset> {
     const response = await api.patch<MediaAsset>(`/media/${id}/`,data);
     return response.data;
+}
+
+// where an image is used (for the delete confirmation)
+export async function getMediaUsage(id:string) : Promise<MediaUsage> {
+    const response = await api.get<MediaUsage>(`/media/${id}/usage/`);
+    return response.data;
+}
+
+// images only: clears it from every blog and video using it
+export async function deleteMediaAsset(id:string) : Promise<void> {
+    await api.delete(`/media/${id}/`);
 }
 
 // video
