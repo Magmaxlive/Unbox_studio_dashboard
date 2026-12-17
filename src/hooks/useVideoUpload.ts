@@ -30,7 +30,9 @@ const IDLE : UploadState = { phase : 'idle', progress : 0, fileName : '', error 
 const wait = (ms:number) => new Promise((resolve)=>setTimeout(resolve, ms));
 
 // Multipart upload of one video file, straight to S3 (see V3 for the backend).
-export function useVideoUpload(videoId:string) {
+// replacing: the video already has a ready file. The backend keeps it in place
+// (still live if published) until the new one has processed, then swaps it in.
+export function useVideoUpload(videoId:string, { replacing = false } : { replacing? : boolean } = {}) {
     const queryClient = useQueryClient();
     const [state, setState] = useState<UploadState>(IDLE);
 
@@ -140,7 +142,9 @@ export function useVideoUpload(videoId:string) {
             assetIdRef.current = null;
 
             setState(IDLE);
-            toast.success('Upload complete. The video is being processed.');
+            toast.success(replacing
+                ? 'Upload complete. The new file is processing; the current video stays in place until it\'s ready.'
+                : 'Upload complete. The video is being processed.');
             refreshVideo();
         } catch (error) {
             if (controller.signal.aborted) return;   // cancelled: handled by cancel()
@@ -158,16 +162,29 @@ export function useVideoUpload(videoId:string) {
         } finally {
             if (controllerRef.current === controller) controllerRef.current = null;
         }
-    }, [videoId, refreshVideo, abortOnServer]);
+    }, [videoId, replacing, refreshVideo, abortOnServer]);
 
     const cancel = useCallback(async ()=>{
         controllerRef.current?.abort();
         controllerRef.current = null;
         await abortOnServer();
         setState(IDLE);
-        toast.info('Upload cancelled');
+        toast.info(replacing ? 'Upload cancelled. The current video is unchanged.' : 'Upload cancelled');
         refreshVideo();
-    }, [abortOnServer, refreshVideo]);
+    }, [replacing, abortOnServer, refreshVideo]);
+
+    // an unfinished upload left on the video (another tab, a closed page):
+    // discard it so the video can be submitted again. Only its uploader can.
+    const discardUnfinished = useCallback(async (assetId:string)=>{
+        try {
+            await abortVideoUpload(assetId);
+            toast.info('Unfinished upload discarded');
+        } catch (error) {
+            toast.error(getApiErrorMessage(error, 'This upload could not be discarded.'));
+        } finally {
+            refreshVideo();
+        }
+    }, [refreshVideo]);
 
     const dismissError = useCallback(()=>setState(IDLE), []);
 
@@ -182,5 +199,5 @@ export function useVideoUpload(videoId:string) {
 
     const isBusy = state.phase === 'checking' || state.phase === 'uploading' || state.phase === 'completing';
 
-    return { ...state, isBusy, start, cancel, dismissError };
+    return { ...state, isBusy, start, cancel, discardUnfinished, dismissError };
 }

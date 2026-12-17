@@ -22,6 +22,16 @@ export interface VideoMedia {
     poster_url : string | null ;
 }
 
+// A replacement file on its way (uploads only). The current file stays in
+// place until it's ready, then the backend swaps it in. A failed one stays
+// here so its reason can be shown; it never blocks submitting.
+export interface VideoPendingMedia {
+    id : string;
+    status : VideoFileStatus;
+    failure_reason : string;
+    file_name : string;
+}
+
 export interface Video {
     id : string;
     contributor : string;
@@ -38,6 +48,7 @@ export interface Video {
     player_url : string;
     media_asset : string | null;
     media : VideoMedia | null;
+    pending_media : VideoPendingMedia | null;
     thumbnail : string | null;
     thumbnail_detail : ImageDetail;
     duration : string | null;

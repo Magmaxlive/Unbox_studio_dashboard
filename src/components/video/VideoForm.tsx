@@ -17,7 +17,7 @@ import BlogStatusBadge from "../blog/BlogStatusBadge"
 import CoverImageField from "../blog/CoverImageField"
 import { BLOG_STATUS_CONFIG } from "../blog/blogStatus"
 import VideoPlayer from "./VideoPlayer"
-import { getAvailableTransitions } from "./videoPermissions"
+import { getAvailableTransitions, isReplacementInProgress, REPLACEMENT_IN_PROGRESS } from "./videoPermissions"
 import VideoUploader from "./videoUploader"
 import { checkVideoFile } from "../../utlis/videoFile"
 import { TOUR_TARGETS } from '../tour/tourSteps'
@@ -172,6 +172,7 @@ const VideoForm = ({initialVideo, liveVideo}:VideoFormProps) => {
                     if (!media) errors.media = 'Upload a video before submitting.';
                     else if (media.status === 'failed') errors.media = 'The video upload failed. Please upload it again.';
                     else if (media.status !== 'ready') errors.media = 'The video is still processing. Please try again in a moment.';
+                    else if (currentVideo && isReplacementInProgress(currentVideo)) errors.media = REPLACEMENT_IN_PROGRESS;
                 }
             }
 
@@ -283,9 +284,11 @@ const VideoForm = ({initialVideo, liveVideo}:VideoFormProps) => {
     const sourceType = currentValues.source_type;
 
     // edit mode, uploaded video: wait until the file is uploaded and processed
+    // (a replacement still on its way counts too: it would swap in after review)
     const mediaStatus = currentVideo?.media?.status;
+    const replacementInProgress = currentVideo ? isReplacementInProgress(currentVideo) : false;
     const waitingForMedia =
-        isEditing && sourceType === 'upload' && (isUploading || mediaStatus !== 'ready');
+        isEditing && sourceType === 'upload' && (isUploading || mediaStatus !== 'ready' || replacementInProgress);
 
     // a finished replacement: the file is already stored, but Save is offered.
     // A cancelled upload leaves the file unchanged, so Save stays off.
@@ -658,7 +661,9 @@ const VideoForm = ({initialVideo, liveVideo}:VideoFormProps) => {
                             <Info size={14} className="mt-0.5 shrink-0 text-gray-400" />
                             {mediaStatus === 'failed' && !isUploading
                                 ? 'The last upload failed. Upload the video again to continue.'
-                                : `You can ${isAdmin ? 'publish' : 'submit'} once the video has finished uploading and processing.`}
+                                : replacementInProgress && !isUploading
+                                    ? `You can ${isAdmin ? 'publish' : 'submit'} once the new video file has finished processing, or after discarding an unfinished upload.`
+                                    : `You can ${isAdmin ? 'publish' : 'submit'} once the video has finished uploading and processing.`}
                         </p>
                     )}
                 </div>

@@ -23,8 +23,11 @@ export const videoKeys = {
     activity : (id:string) => [...videoKeys.detail(id), 'activity'] as const,
 };
 
+// the current file, or a replacement that swaps in once it's ready
 const isProcessing = (video:Video) =>
-    video.source_type === 'upload' && video.media?.status === 'processing';
+    video.source_type === 'upload' && (
+        video.media?.status === 'processing' || video.pending_media?.status === 'processing'
+    );
 
 // refresh on its own while something is changing in the background
 function pollInterval(videos:Video[] | undefined) : number | false {

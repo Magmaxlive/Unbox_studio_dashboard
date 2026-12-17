@@ -74,6 +74,7 @@ const VideoTable = ({videos, user, isAdmin, isFetching=false, selection=null, on
                     const image = video.thumbnail_detail?.thumbnail_url ?? video.media?.poster_url ?? null;
                     const duration = formatDuration(video.duration);
                     const fileStatus = video.source_type === 'upload' ? video.media?.status : null;
+                    const replacementStatus = video.source_type === 'upload' ? video.pending_media?.status : null;
 
                     return (
                         <tr key={video.id} className="transition hover:bg-gray-50">
@@ -132,6 +133,12 @@ const VideoTable = ({videos, user, isAdmin, isFetching=false, selection=null, on
                                     )}
                                     {(fileStatus === 'uploading' || fileStatus === 'pending') && (
                                         <span className="text-xs font-medium text-amber-600">Upload not finished</span>
+                                    )}
+                                    {replacementStatus === 'processing' && (
+                                        <span className="text-xs font-medium text-amber-600">New file processing…</span>
+                                    )}
+                                    {replacementStatus === 'failed' && (
+                                        <span className="text-xs font-medium text-red-600">New file failed</span>
                                     )}
                                 </div>
                             </td>
